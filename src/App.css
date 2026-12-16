@@ -1,0 +1,51 @@
+main {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero {
+  position: relative;
+}
+
+.hero .react,
+.hero .vite {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%) rotate(-60deg) rotateX(44deg) rotateY(39deg);
+}
+
+.hero .react {
+  top: 28px;
+  height: 40px;
+}
+
+.hero .vite {
+  top: 110px;
+  height: 21px;
+}
+
+h1 {
+  margin: 24px 0 8px;
+  font-size: clamp(36px, 6vw, 54px);
+  letter-spacing: -0.04em;
+}
+
+nav {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 32px;
+  color: #9599ac;
+}
+
+nav a {
+  color: #505775;
+  text-decoration: none;
+}
+
+nav a:hover {
+  color: #1677ff;
+  text-decoration: underline;
+}
