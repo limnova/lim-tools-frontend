@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import {
   Avatar,
@@ -34,13 +34,93 @@ import { titles, useLibrary, type Collection } from './projects/library'
 
 const collections = Object.keys(titles) as Collection[]
 
+interface GuideSection {
+  title: string
+  text: string
+}
+
 function describePage(path: string) {
   const collection = collections.find(key => path === '/' + key)
   if (collection) return { title: titles[collection], collection }
   const detail = path.match(/^\/projects\/([1-9]\d*)$/)
-  if (detail && validId(Number(detail[1])))
+  if (detail && validId(Number(detail[1]))) {
     return { title: '项目详情', id: detail[1], collection: 'projects' as const }
+  }
   return { title: '页面不存在' }
+}
+
+function guideSections(owner: boolean): GuideSection[] {
+  let manage = '打开所有者发给你的邀请链接，登录并接受邀请后，就可以访问共享项目。'
+  let sharing = '只读权限可以查看项目，可编辑权限还允许重命名。只有项目所有者能分享和删除项目。'
+  let modify = '修改时会核对版本，若其他人已经更改了项目，请先查看最新内容。'
+  if (owner) {
+    manage = '在项目管理页新建项目，点击项目名称查看详情。项目名称不能重复，最多 100 个字符。'
+    sharing =
+      '在项目详情中点击「分享项目」，为每位朋友单独生成邀请链接。你可以随时调整权限或撤销邀请。普通项目链接不会授予访问权限。'
+    modify += '删除后无法恢复。'
+  }
+  return [
+    { title: '管理项目', text: manage },
+    { title: '共享与权限', text: sharing },
+    { title: '查找项目', text: '项目按 ID 从小到大排列。搜索只筛选当前页的名称或 ID，翻页后可以继续查找。' },
+    {
+      title: '星标与最近访问',
+      text: '点击星形图标收藏项目。最近访问保留最近打开的 10 个项目。两项记录只保存在当前浏览器，清除网站数据会移除记录。',
+    },
+    { title: '修改与删除', text: modify },
+  ]
+}
+
+function accountRoleLabel(owner: boolean) {
+  if (owner) return '工作区所有者'
+  return '受邀用户'
+}
+
+function toggleLabel(mobile: boolean, collapsed: boolean) {
+  if (mobile) return '打开导航'
+  if (collapsed) return '展开侧栏'
+  return '收起侧栏'
+}
+
+function toggleIcon(mobile: boolean, collapsed: boolean): ReactNode {
+  if (mobile) return <MenuOutlined />
+  if (collapsed) return <MenuUnfoldOutlined />
+  return <MenuFoldOutlined />
+}
+
+function brandJustify(collapsed: boolean): 'center' | 'flex-start' {
+  if (collapsed) return 'center'
+  return 'flex-start'
+}
+
+function useLayoutStyles(mobile: boolean, collapsed: boolean) {
+  const { token } = theme.useToken()
+  const border = `${token.lineWidth}px solid ${token.colorBorderSecondary}`
+  let brandPadding = token.padding
+  if (collapsed) brandPadding = 0
+  let headerPadding = token.padding
+  if (mobile) headerPadding = token.paddingXS
+  let contentPadding = token.padding
+  if (mobile) contentPadding = token.paddingSM
+  return {
+    layout: { height: '100dvh' } as CSSProperties,
+    sider: { overflowY: 'auto', borderInlineEnd: border } as CSSProperties,
+    brandRow: { height: token.controlHeight * 2, paddingInline: brandPadding } as CSSProperties,
+    header: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      background: token.colorBgContainer,
+      borderBottom: border,
+      paddingInline: headerPadding,
+    } as CSSProperties,
+    content: {
+      flex: 1,
+      minHeight: 0,
+      overflow: 'auto',
+      padding: contentPadding,
+    } as CSSProperties,
+  }
 }
 
 function Navigation({ current, close }: { current?: Collection; close?: () => void }) {
@@ -82,29 +162,7 @@ function Navigation({ current, close }: { current?: Collection; close?: () => vo
 function Guide() {
   const { owner } = useSession()
   const [open, setOpen] = useState(false)
-  const sections = [
-    {
-      title: '管理项目',
-      text: owner
-        ? '在项目管理页新建项目，点击项目名称查看详情。项目名称不能重复，最多 100 个字符。'
-        : '打开所有者发给你的邀请链接，登录并接受邀请后，就可以访问共享项目。',
-    },
-    {
-      title: '共享与权限',
-      text: owner
-        ? '在项目详情中点击「分享项目」，为每位朋友单独生成邀请链接。你可以随时调整权限或撤销邀请。普通项目链接不会授予访问权限。'
-        : '只读权限可以查看项目，可编辑权限还允许重命名。只有项目所有者能分享和删除项目。',
-    },
-    { title: '查找项目', text: '项目按 ID 从小到大排列。搜索只筛选当前页的名称或 ID，翻页后可以继续查找。' },
-    {
-      title: '星标与最近访问',
-      text: '点击星形图标收藏项目。最近访问保留最近打开的 10 个项目。两项记录只保存在当前浏览器，清除网站数据会移除记录。',
-    },
-    {
-      title: '修改与删除',
-      text: '修改时会核对版本，若其他人已经更改了项目，请先查看最新内容。' + (owner ? '删除后无法恢复。' : ''),
-    },
-  ]
+  const sections = guideSections(owner)
   return (
     <>
       <Tooltip title="使用指南">
@@ -139,7 +197,7 @@ function AccountMenu() {
           {
             key: 'role',
             type: 'group',
-            label: owner ? '工作区所有者' : '受邀用户',
+            label: accountRoleLabel(owner),
             children: [
               {
                 key: 'id',
@@ -173,7 +231,6 @@ function AccountMenu() {
 }
 
 export default function App() {
-  const { token } = theme.useToken()
   const mobile = Grid.useBreakpoint().md === false
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -181,10 +238,19 @@ export default function App() {
   const location = useLocation()
   const path = location.pathname.replace(/\/$/, '') || '/projects'
   const library = useLibrary(userId)
+  const styles = useLayoutStyles(mobile, collapsed)
   if (path === '/join') return <JoinProject />
 
   const { collection, title } = describePage(path)
-  const toggleLabel = mobile ? '打开导航' : collapsed ? '展开侧栏' : '收起侧栏'
+  const navigationLabel = toggleLabel(mobile, collapsed)
+  const justifyBrand = brandJustify(collapsed)
+  const toggleNavigation = () => {
+    if (mobile) {
+      setMobileOpen(true)
+      return
+    }
+    setCollapsed(!collapsed)
+  }
   const brand = (
     <AppLink to="/projects" aria-label="Lim Tools" onClick={() => setMobileOpen(false)}>
       <Flex align="center" gap="small">
@@ -195,7 +261,7 @@ export default function App() {
   )
 
   return (
-    <Layout style={{ height: '100dvh' }}>
+    <Layout style={styles.layout}>
       <title>{title + ' · Lim Tools'}</title>
       {!mobile && (
         <Layout.Sider
@@ -203,13 +269,9 @@ export default function App() {
           trigger={null}
           collapsible
           collapsed={collapsed}
-          style={{ overflowY: 'auto', borderInlineEnd: `1px solid ${token.colorBorderSecondary}` }}
+          style={styles.sider}
         >
-          <Flex
-            align="center"
-            justify={collapsed ? 'center' : 'flex-start'}
-            style={{ height: 64, paddingInline: collapsed ? 0 : 16 }}
-          >
+          <Flex align="center" justify={justifyBrand} style={styles.brandRow}>
             {brand}
           </Flex>
           <Navigation current={collection} />
@@ -225,23 +287,14 @@ export default function App() {
         <Navigation current={collection} close={() => setMobileOpen(false)} />
       </Drawer>
       <Layout>
-        <Layout.Header
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            background: token.colorBgContainer,
-            borderBottom: `1px solid ${token.colorBorderSecondary}`,
-            paddingInline: mobile ? 8 : 16,
-          }}
-        >
+        <Layout.Header style={styles.header}>
           <Flex align="center" gap="small">
             <Button
               type="text"
-              aria-label={toggleLabel}
-              title={toggleLabel}
-              icon={mobile ? <MenuOutlined /> : collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-              onClick={() => (mobile ? setMobileOpen(true) : setCollapsed(!collapsed))}
+              aria-label={navigationLabel}
+              title={navigationLabel}
+              icon={toggleIcon(mobile, collapsed)}
+              onClick={toggleNavigation}
             />
             <Typography.Text strong>{title}</Typography.Text>
           </Flex>
@@ -251,9 +304,7 @@ export default function App() {
             <AccountMenu />
           </Flex>
         </Layout.Header>
-        <Layout.Content
-          style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: mobile ? 12 : 16 }}
-        >
+        <Layout.Content style={styles.content}>
           <Routes>
             <Route path="/" element={<Navigate to="/projects" replace />} />
             {collections.map(key => (

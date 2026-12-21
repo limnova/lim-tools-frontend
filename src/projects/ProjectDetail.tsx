@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { App, Button, Card, Descriptions, Divider, Flex, Grid, Tag, Typography } from 'antd'
@@ -13,14 +13,36 @@ import { AppLink } from '../AppLink'
 import { ApiError, validId } from './api'
 import { useSession } from '../auth/session'
 import { SharePanel } from './SharePanel'
+import { accessLabel } from './roles'
 import { titles, type Collection, type Library } from './library'
 import { LoadError, Loading, ProjectTime, StarButton } from './ProjectParts'
 import { ProjectDialog, type Operation } from './ProjectDialog'
 
+const COPY_MESSAGES = {
+  success: '项目链接已复制',
+  failure: '复制失败，请从地址栏复制项目链接',
+} as const
+
+function parseProjectId(param: string) {
+  if (!/^[1-9]\d*$/.test(param)) return 0
+  const id = Number(param)
+  if (!validId(id)) return 0
+  return id
+}
+
+function resolveOrigin(from: { collection?: string } | undefined): Collection {
+  if (from?.collection === 'recent' || from?.collection === 'starred') return from.collection
+  return 'projects'
+}
+
+function descriptionsLayout(mobile: boolean): 'horizontal' | 'vertical' {
+  if (mobile) return 'horizontal'
+  return 'vertical'
+}
+
 export function ProjectDetail({ library }: { library: Library }) {
   const { api, owner } = useSession()
-  const param = useParams().id ?? ''
-  const id = /^[1-9]\d*$/.test(param) ? Number(param) : 0
+  const id = parseProjectId(useParams().id ?? '')
   const { state } = useLocation()
   const navigate = useNavigate()
   const { message } = App.useApp()
@@ -44,17 +66,84 @@ export function ProjectDetail({ library }: { library: Library }) {
 
   if (!validId(id)) return <Navigate replace to="/projects" />
   const from = state?.from
-  const origin: Collection =
-    from?.collection === 'recent' || from?.collection === 'starred' ? from.collection : 'projects'
+  const origin = resolveOrigin(from)
   const back = '/' + origin + (from?.search ?? '')
 
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(window.location.origin + '/projects/' + id)
-      message.success('项目链接已复制')
+      message.success(COPY_MESSAGES.success)
     } catch {
-      message.warning('复制失败，请从地址栏复制项目链接')
+      message.warning(COPY_MESSAGES.failure)
     }
+  }
+
+  let content: ReactNode
+  if (error) {
+    content = <LoadError error={error} retry={refetch} />
+  } else if (isPending) {
+    content = <Loading />
+  } else {
+    content = (
+      <>
+        <Flex align="center" justify="space-between" wrap gap="small">
+          <Flex align="center" gap="small">
+            <Typography.Title level={4}>{data.name}</Typography.Title>
+            {!owner && <Tag color="blue">{accessLabel(data.access)}</Tag>}
+            <StarButton id={id} library={library} />
+          </Flex>
+          <Flex align="center" wrap gap="small">
+            <Button
+              aria-label="复制链接"
+              title="复制项目链接，仅已获授权的账号可打开"
+              icon={<CopyOutlined aria-hidden="true" />}
+              onClick={copyLink}
+            >
+              复制链接
+            </Button>
+            {data.access !== 'viewer' && (
+              <Button
+                icon={<EditOutlined aria-hidden="true" />}
+                onClick={() => setOperation({ kind: 'rename', project: data })}
+              >
+                重命名
+              </Button>
+            )}
+            {owner && (
+              <>
+                <Button
+                  danger
+                  icon={<DeleteOutlined aria-hidden="true" />}
+                  onClick={() => setOperation({ kind: 'delete', project: data })}
+                >
+                  删除
+                </Button>
+                <Button
+                  type="primary"
+                  icon={<ShareAltOutlined aria-hidden="true" />}
+                  onClick={() => setSharing(true)}
+                >
+                  分享项目
+                </Button>
+              </>
+            )}
+          </Flex>
+        </Flex>
+        <Divider />
+        <Descriptions
+          layout={descriptionsLayout(mobile)}
+          colon={false}
+          size="small"
+          column={{ xs: 1, sm: 2, md: 2, lg: 4 }}
+          items={[
+            { key: 'id', label: '项目 ID', children: '#' + id },
+            { key: 'version', label: '当前版本', children: 'v' + data.version },
+            { key: 'created', label: '创建时间', children: <ProjectTime value={data.createdAt} /> },
+            { key: 'updated', label: '更新时间', children: <ProjectTime value={data.updatedAt} /> },
+          ]}
+        />
+      </>
+    )
   }
 
   return (
@@ -66,72 +155,7 @@ export function ProjectDetail({ library }: { library: Library }) {
             返回{titles[origin]}
           </Flex>
         </AppLink>
-        <Card>
-        {error ? (
-          <LoadError error={error} retry={refetch} />
-        ) : isPending ? (
-          <Loading />
-        ) : (
-          <>
-            <Flex align="center" justify="space-between" wrap gap="small">
-              <Flex align="center" gap="small">
-                <Typography.Title level={4}>{data.name}</Typography.Title>
-                {!owner && <Tag color="blue">{data.access === 'editor' ? '可编辑' : '只读'}</Tag>}
-                <StarButton id={id} library={library} />
-              </Flex>
-              <Flex align="center" wrap gap="small">
-                <Button
-                  aria-label="复制链接"
-                  title="复制项目链接，仅已获授权的账号可打开"
-                  icon={<CopyOutlined aria-hidden="true" />}
-                  onClick={copyLink}
-                >
-                  复制链接
-                </Button>
-                {data.access !== 'viewer' && (
-                  <Button
-                    icon={<EditOutlined aria-hidden="true" />}
-                    onClick={() => setOperation({ kind: 'rename', project: data })}
-                  >
-                    重命名
-                  </Button>
-                )}
-                {owner && (
-                  <>
-                    <Button
-                      danger
-                      icon={<DeleteOutlined aria-hidden="true" />}
-                      onClick={() => setOperation({ kind: 'delete', project: data })}
-                    >
-                      删除
-                    </Button>
-                    <Button
-                      type="primary"
-                      icon={<ShareAltOutlined aria-hidden="true" />}
-                      onClick={() => setSharing(true)}
-                    >
-                      分享项目
-                    </Button>
-                  </>
-                )}
-              </Flex>
-            </Flex>
-            <Divider />
-            <Descriptions
-              layout={mobile ? 'horizontal' : 'vertical'}
-              colon={false}
-              size="small"
-              column={{ xs: 1, sm: 2, md: 2, lg: 4 }}
-              items={[
-                { key: 'id', label: '项目 ID', children: '#' + id },
-                { key: 'version', label: '当前版本', children: 'v' + data.version },
-                { key: 'created', label: '创建时间', children: <ProjectTime value={data.createdAt} /> },
-                { key: 'updated', label: '更新时间', children: <ProjectTime value={data.updatedAt} /> },
-              ]}
-            />
-          </>
-        )}
-        </Card>
+        <Card>{content}</Card>
       </Flex>
       {owner && sharing && data && !error && <SharePanel project={data} close={() => setSharing(false)} />}
       {operation && (

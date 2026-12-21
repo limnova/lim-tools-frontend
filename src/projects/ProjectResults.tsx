@@ -1,4 +1,6 @@
+import { type ReactNode } from 'react'
 import { Button, Card, Dropdown, Empty, Flex, List, Select, Space, Table, Typography } from 'antd'
+import type { MenuProps } from 'antd'
 import {
   DeleteOutlined,
   EditOutlined,
@@ -22,6 +24,33 @@ interface Props {
   edit: (action: Operation) => void
 }
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50].map(value => ({ value, label: value + ' 条/页' }))
+
+function projectMenuItems(project: Project): NonNullable<MenuProps['items']> {
+  const items: NonNullable<MenuProps['items']> = [
+    { key: 'rename', label: '重命名', icon: <EditOutlined aria-hidden="true" /> },
+  ]
+  if (project.access === 'owner') {
+    items.push({
+      key: 'delete',
+      label: '删除',
+      danger: true,
+      icon: <DeleteOutlined aria-hidden="true" />,
+    })
+  }
+  return items
+}
+
+function previousPageLabel(directCursor: boolean) {
+  if (directCursor) return '返回首页'
+  return '上一页'
+}
+
+function pageSummary(filtering: boolean, count: number) {
+  if (filtering) return `本页匹配 ${count} 项`
+  return `本页 ${count} 项`
+}
+
 function Results({ items, library, page, edit }: Props) {
   const { from } = page
   function projectName(project: Project) {
@@ -41,20 +70,14 @@ function Results({ items, library, page, edit }: Props) {
           trigger={['click']}
           placement="bottomRight"
           menu={{
-            items: [
-              { key: 'rename', label: '重命名', icon: <EditOutlined aria-hidden="true" /> },
-              ...(project.access === 'owner'
-                ? [
-                    {
-                      key: 'delete',
-                      label: '删除',
-                      danger: true,
-                      icon: <DeleteOutlined aria-hidden="true" />,
-                    },
-                  ]
-                : []),
-            ],
-            onClick: ({ key }) => edit({ kind: key === 'rename' ? 'rename' : 'delete', project }),
+            items: projectMenuItems(project),
+            onClick: ({ key }) => {
+              if (key === 'rename') {
+                edit({ kind: 'rename', project })
+                return
+              }
+              edit({ kind: 'delete', project })
+            },
           }}
         >
           <Button
@@ -137,19 +160,23 @@ function Results({ items, library, page, edit }: Props) {
 
 export default function ProjectResults(props: Props) {
   const { items, page } = props
-  const previousLabel = page.directCursor ? '返回首页' : '上一页'
+  const previousLabel = previousPageLabel(page.directCursor)
+  let content: ReactNode
+  if (items.length) {
+    content = <Results {...props} />
+  } else {
+    content = (
+      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="本页没有匹配的项目">
+        <Button onClick={props.clearSearch}>清空搜索</Button>
+      </Empty>
+    )
+  }
   return (
     <Flex vertical gap="middle">
-      {items.length ? (
-        <Results {...props} />
-      ) : (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="本页没有匹配的项目">
-          <Button onClick={props.clearSearch}>清空搜索</Button>
-        </Empty>
-      )}
+      {content}
       <Flex align="center" wrap justify="space-between" gap="small">
         <Typography.Text type="secondary" aria-live="polite">
-          {props.filtering ? `本页匹配 ${items.length} 项` : `本页 ${items.length} 项`}
+          {pageSummary(props.filtering, items.length)}
         </Typography.Text>
         <Flex align="center" wrap gap="small">
           {page.from.collection === 'projects' && (
@@ -157,7 +184,7 @@ export default function ProjectResults(props: Props) {
               aria-label="每页数量"
               value={page.limit}
               onChange={page.changeLimit}
-              options={[10, 20, 50].map(value => ({ value, label: value + ' 条/页' }))}
+              options={PAGE_SIZE_OPTIONS}
             />
           )}
           <Button

@@ -20,13 +20,58 @@ import {
 } from 'antd'
 import { CopyOutlined, LinkOutlined, ReloadOutlined } from '@ant-design/icons'
 import { useSession } from '../auth/session'
-import type { Project, Share, ShareRole } from './api'
+import type { Invitation, Project, Share, ShareRole } from './api'
+import { formItemFeedback } from './formFeedback'
 import { ProjectTime } from './ProjectParts'
+import { ROLE_COPY, ROLE_OPTIONS } from './roles'
 
-const roles = [
-  { value: 'viewer', label: '只读' },
-  { value: 'editor', label: '可编辑' },
-]
+type ShareState = 'joined' | 'expired' | 'pending'
+
+interface RemovalCopy {
+  title: string
+  confirmText: string
+  successMessage: string
+  actionLabel: string
+  description: (label: string) => string
+}
+
+const REMOVAL_COPY: Record<'joined' | 'pending', RemovalCopy> = {
+  joined: {
+    title: '移除访问权限',
+    confirmText: '确认移除',
+    successMessage: '已移除访问权限',
+    actionLabel: '移除',
+    description: label => `「${label}」将无法继续访问这个项目。`,
+  },
+  pending: {
+    title: '撤销邀请',
+    confirmText: '确认撤销',
+    successMessage: '邀请已撤销',
+    actionLabel: '撤销',
+    description: label => `「${label}」的邀请链接会立即失效。如果已经领取，访问权限也会一并移除。`,
+  },
+}
+
+function removalCopy(share: Share) {
+  if (share.userId) return REMOVAL_COPY.joined
+  return REMOVAL_COPY.pending
+}
+
+function shareState(share: Share, expired: boolean): ShareState {
+  if (share.userId) return 'joined'
+  if (expired) return 'expired'
+  return 'pending'
+}
+
+function pendingInvitation(
+  latest: Invitation | undefined,
+  active: Share | undefined,
+  expired: (share: Share) => boolean,
+) {
+  if (!latest || !active) return null
+  if (active.userId || expired(active)) return null
+  return { token: latest.token, share: active }
+}
 
 function InviteLink({ token, share }: { token: string; share: Share }) {
   const { message } = App.useApp()
@@ -44,7 +89,7 @@ function InviteLink({ token, share }: { token: string; share: Share }) {
       type="info"
       title={
         <>
-          「{share.label}」的{share.role === 'editor' ? '可编辑' : '只读'}邀请
+          「{share.label}」的{ROLE_COPY[share.role].label}邀请
         </>
       }
       description={
@@ -69,15 +114,20 @@ function InviteLink({ token, share }: { token: string; share: Share }) {
   )
 }
 
-function ShareStatus({ item, expired }: { item: Share; expired: boolean }) {
-  if (item.userId)
+function ShareDescription({ item, state }: { item: Share; state: ShareState }) {
+  if (state === 'expired') return <Tag>已过期</Tag>
+  return <ShareStatus item={item} />
+}
+
+function ShareStatus({ item }: { item: Share }) {
+  if (item.userId) {
     return (
       <Space size="small" wrap>
         <Tag color="green">已加入</Tag>
         <Typography.Text type="secondary">{item.userId}</Typography.Text>
       </Space>
     )
-  if (expired) return <Tag>已过期</Tag>
+  }
   return (
     <Space size="small" wrap>
       <Tag color="blue">待领取</Tag>
@@ -85,6 +135,65 @@ function ShareStatus({ item, expired }: { item: Share; expired: boolean }) {
         <ProjectTime value={item.expiresAt} /> 到期
       </Typography.Text>
     </Space>
+  )
+}
+
+interface ShareListProps {
+  items: Share[]
+  loading: boolean
+  error: Error | null
+  busy: boolean
+  expired: (item: Share) => boolean
+  onEdit: (item: Share, role: ShareRole) => void
+  onRevoke: (item: Share) => void
+}
+
+function ShareList({ items, loading, error, busy, expired, onEdit, onRevoke }: ShareListProps) {
+  if (error) return <Alert type="error" title={error.message} showIcon />
+  if (loading) return <Spin />
+  if (!items.length) {
+    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="尚未邀请朋友" />
+  }
+  return (
+    <List
+      size="small"
+      dataSource={items}
+      rowKey="id"
+      renderItem={item => {
+        const state = shareState(item, expired(item))
+        const removal = removalCopy(item)
+        return (
+          <List.Item
+            actions={[
+              <Select<ShareRole>
+                key="role"
+                size="small"
+                aria-label={'修改权限：' + item.label}
+                value={item.role}
+                options={ROLE_OPTIONS}
+                onChange={role => onEdit(item, role)}
+                disabled={busy || state === 'expired'}
+              />,
+              <Button
+                key="revoke"
+                size="small"
+                type="text"
+                danger
+                disabled={busy}
+                onClick={() => onRevoke(item)}
+              >
+                {removal.actionLabel}
+              </Button>,
+            ]}
+          >
+            <List.Item.Meta
+              title={<Typography.Text strong>{item.label}</Typography.Text>}
+              description={<ShareDescription item={item} state={state} />}
+            />
+          </List.Item>
+        )
+      }}
+    />
   )
 }
 
@@ -131,7 +240,7 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
     mutationFn: api.revoke,
     onSuccess(_, item) {
       if (invite.data?.share.id === item.id) invite.reset()
-      message.success(item.userId ? '已移除访问权限' : '邀请已撤销')
+      message.success(removalCopy(item).successMessage)
       setRemoving(undefined)
     },
     onSettled: refresh,
@@ -148,6 +257,10 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
     }
     invite.mutate()
   }
+
+  const pending = pendingInvitation(latest, active, expired)
+  let removal = null
+  if (removing) removal = { share: removing, copy: removalCopy(removing) }
 
   return (
     <Drawer
@@ -167,12 +280,7 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
           </Typography.Text>
         </Flex>
         <Form layout="vertical" colon={false} onFinish={createInvite}>
-          <Form.Item
-            label="朋友备注"
-            htmlFor="share-label"
-            validateStatus={validation ? 'error' : undefined}
-            help={validation ? <span role="alert">{validation}</span> : undefined}
-          >
+          <Form.Item label="朋友备注" htmlFor="share-label" {...formItemFeedback(validation)}>
             <Space.Compact block>
               <Input
                 id="share-label"
@@ -193,7 +301,7 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
               />
               <Select<ShareRole>
                 aria-label="邀请权限"
-                options={roles}
+                options={ROLE_OPTIONS}
                 value={role}
                 onChange={setRole}
                 disabled={busy}
@@ -201,9 +309,7 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
             </Space.Compact>
           </Form.Item>
           <Flex vertical gap="small">
-            <Typography.Text type="secondary">
-              {role === 'viewer' ? '朋友可以查看这个项目。' : '朋友可以查看和重命名这个项目。'}
-            </Typography.Text>
+            <Typography.Text type="secondary">{ROLE_COPY[role].shareDescription}</Typography.Text>
             <Button
               icon={<LinkOutlined aria-hidden="true" />}
               block
@@ -217,9 +323,7 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
           </Flex>
         </Form>
         {invite.error && <Alert type="error" title={invite.error.message} showIcon />}
-        {latest && active && !active.userId && !expired(active) && (
-          <InviteLink token={latest.token} share={active} />
-        )}
+        {pending && <InviteLink token={pending.token} share={pending.share} />}
 
         <Divider />
         <Flex align="center" justify="space-between">
@@ -232,74 +336,36 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
             aria-label="刷新共享列表"
           />
         </Flex>
-        {list.error ? (
-          <Alert type="error" title={list.error.message} showIcon />
-        ) : list.isPending ? (
-          <Spin />
-        ) : !list.data.items.length ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="尚未邀请朋友" />
-        ) : (
-          <List
-            size="small"
-            dataSource={list.data.items}
-            rowKey="id"
-            renderItem={item => (
-              <List.Item
-                actions={[
-                  <Select<ShareRole>
-                    key="role"
-                    size="small"
-                    aria-label={'修改权限：' + item.label}
-                    value={item.role}
-                    options={roles}
-                    onChange={role => edit.mutate({ item, role })}
-                    disabled={busy || expired(item)}
-                  />,
-                  <Button
-                    key="revoke"
-                    size="small"
-                    type="text"
-                    danger
-                    disabled={busy}
-                    onClick={() => {
-                      revoke.reset()
-                      setRemoving(item)
-                    }}
-                  >
-                    {item.userId ? '移除' : '撤销'}
-                  </Button>,
-                ]}
-              >
-                <List.Item.Meta
-                  title={<Typography.Text strong>{item.label}</Typography.Text>}
-                  description={<ShareStatus item={item} expired={expired(item)} />}
-                />
-              </List.Item>
-            )}
-          />
-        )}
+        <ShareList
+          items={list.data?.items ?? []}
+          loading={list.isPending}
+          error={list.error}
+          busy={busy}
+          expired={expired}
+          onEdit={(item, nextRole) => edit.mutate({ item, role: nextRole })}
+          onRevoke={item => {
+            revoke.reset()
+            setRemoving(item)
+          }}
+        />
       </Flex>
-      {removing && (
+      {removal && (
         <Modal
           open
           centered
-          title={removing.userId ? '移除访问权限' : '撤销邀请'}
-          okText={removing.userId ? '确认移除' : '确认撤销'}
+          title={removal.copy.title}
+          okText={removal.copy.confirmText}
           cancelText="取消"
           confirmLoading={revoke.isPending}
           okButtonProps={{ danger: true }}
           cancelButtonProps={{ disabled: revoke.isPending }}
-          onOk={() => revoke.mutate(removing)}
+          onOk={() => revoke.mutate(removal.share)}
           onCancel={() => {
             if (!revoke.isPending) setRemoving(undefined)
           }}
         >
           <Flex vertical gap="small">
-            <Typography.Paragraph>
-              {removing.userId
-                ? '「' + removing.label + '」将无法继续访问这个项目。'
-                : '「' + removing.label + '」的邀请链接会立即失效。如果已经领取，访问权限也会一并移除。'}
-            </Typography.Paragraph>
+            <Typography.Paragraph>{removal.copy.description(removal.share.label)}</Typography.Paragraph>
             {revoke.error && <Alert type="error" title={revoke.error.message} showIcon />}
           </Flex>
         </Modal>
