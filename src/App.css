@@ -1,51 +1,76 @@
-main {
-  min-height: 100svh;
+.brand-row, .topbar, .brand, .project-toolbar, .pagination, .back-link, .detail-heading, .detail-actions {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  gap: 8px;
+}
+
+.brand-row {
+  height: 64px;
+  padding-inline: 16px;
+}
+
+.brand-row.is-collapsed {
   justify-content: center;
+  padding-inline: 0;
 }
 
-.hero {
-  position: relative;
+.brand strong { font-size: 18px; white-space: nowrap; }
+.topbar { justify-content: space-between; }
+.topbar .account-button { padding-inline: 8px; }
+.account-name, .account-id, .project-name {
+  display: block;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-id { max-width: min(270px, 72vw); }
+.account-arrow { font-size: 12px; }
+.guide h3 { margin: 20px 0 8px; }
+.guide h3:first-child { margin-top: 0; }
+.guide p { margin: 0; }
+
+.page { padding: 16px; }
+.project-toolbar { flex-wrap: wrap; margin-bottom: 16px; }
+.project-toolbar .project-search {
+  width: 280px;
+  max-width: 100%;
+  min-width: 0;
+}
+.project-toolbar .project-actions { margin-inline-start: auto; }
+.project-placeholder {
+  display: grid;
+  place-items: center;
+  min-height: 300px;
+  padding: 24px 0;
+  box-sizing: border-box;
+}
+.project-name { max-width: 100%; }
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(268px, 100%), 1fr));
+  gap: 16px;
+}
+.pagination { flex-wrap: wrap; margin-top: 16px; }
+.pagination > :first-child { margin-right: auto; }
+.page time { font-variant-numeric: tabular-nums; }
+.dialog-content { padding: 12px 0; display: grid; gap: 8px; }
+.back-link { width: fit-content; margin-bottom: 16px; }
+.detail-heading, .detail-actions { flex-wrap: wrap; }
+.detail-heading { justify-content: space-between; gap: 16px; }
+.project-title { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.project-title > :first-child { min-width: 0; }
+
+@media (max-width: 767px) {
+  .page { padding: 12px; }
+  .topbar .account-name, .topbar .account-arrow { display: none; }
+  .project-grid { gap: 12px; }
+  .detail-actions { width: 100%; }
 }
 
-.hero .react,
-.hero .vite {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%) rotate(-60deg) rotateX(44deg) rotateY(39deg);
-}
-
-.hero .react {
-  top: 28px;
-  height: 40px;
-}
-
-.hero .vite {
-  top: 110px;
-  height: 21px;
-}
-
-h1 {
-  margin: 24px 0 8px;
-  font-size: clamp(36px, 6vw, 54px);
-  letter-spacing: -0.04em;
-}
-
-nav {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 32px;
-  color: #9599ac;
-}
-
-nav a {
-  color: #505775;
-  text-decoration: none;
-}
-
-nav a:hover {
-  color: #1677ff;
-  text-decoration: underline;
+@media (max-width: 540px) {
+  .pagination { gap: 6px; }
+  .pagination .pager-label { display: none; }
+  .pagination button { width: 32px; padding: 0; gap: 0; }
+  .detail-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

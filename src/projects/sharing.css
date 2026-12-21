@@ -1,0 +1,25 @@
+.sharing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.sharing > label { margin-top: 8px; }
+.share-input, .share-buttons, .share-list li, .share-list .share-status {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.share-input > :first-child { min-width: 0; }
+.share-input > :last-child { flex-shrink: 0; }
+.share-input > :last-child:not(button) { width: 108px; }
+.share-list { padding: 0; margin: 0; }
+.share-list li { justify-content: space-between; padding-block: 12px; }
+.share-buttons { flex-shrink: 0; }
+.share-buttons > :first-child { width: 88px; }
+.share-list .share-status { flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.share-confirm { padding-block: 8px; overflow-wrap: anywhere; }
+@media (max-width: 430px) {
+  .share-list li { align-items: flex-start; flex-direction: column; }
+  .share-link { flex-direction: column; align-items: stretch; }
+}

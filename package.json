@@ -7,14 +7,22 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "demo": "bash tests/serve.sh"
   },
   "dependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@clerk/localizations": "^4.29.6",
+    "@clerk/react": "^6.22.2",
+    "@tanstack/react-query": "^5.108.7",
     "antd": "^6.7.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

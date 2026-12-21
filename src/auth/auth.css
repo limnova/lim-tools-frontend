@@ -1,0 +1,9 @@
+.auth-page {
+  min-height: 100dvh;
+  padding: 32px 16px;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+}
+.auth-card { width: min(100%, 412px); overflow-wrap: anywhere; }
+.auth-card p { margin: 0; }

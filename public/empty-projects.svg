@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" fill="none">
+  <defs>
+    <linearGradient id="back" x1="66" y1="42" x2="155" y2="132" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8ab5fc"/><stop offset="1" stop-color="#3363e7"/>
+    </linearGradient>
+    <linearGradient id="front" x1="118" y1="71" x2="133" y2="140" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#87baff"/><stop offset="1" stop-color="#4169eb"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="105" y1="25" x2="128" y2="108" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#e6efff"/>
+    </linearGradient>
+    <radialGradient id="blur">
+      <stop stop-color="#4672d6" stop-opacity=".24"/><stop offset="1" stop-color="#4672d6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="120" cy="135" rx="93" ry="13" fill="url(#blur)"/>
+  <path d="M57 128a62 62 0 0 1 16-87 75 75 0 0 1 104 13c22 27 23 51 6 74" fill="#f4f7ff"/>
+  <ellipse cx="121" cy="85" rx="103" ry="35" stroke="#c8dafa" stroke-dasharray="3 5" transform="rotate(-21 121 85)"/>
+  <g transform="rotate(-5 120 90)">
+    <path d="M59 57q0-9 10-9h29q5 0 9 6l6 8h54q9 0 9 10v50q0 11-10 11H71q-10 0-10-11Z" fill="url(#back)"/>
+    <rect width="74" height="73" x="82" y="36" rx="6" transform="rotate(-10 119 70)" fill="#d0e2ff" stroke="#afc9fb"/>
+    <g transform="rotate(14 130 80)">
+      <rect x="92" y="29" width="74" height="81" rx="7" fill="url(#paper)" stroke="#d4e1fa"/>
+      <path d="M105 44h18" stroke="#97b9f5" stroke-width="5" stroke-linecap="round"/>
+      <path d="M105 56h48m-48 9h34" stroke="#dbe6fa" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <path d="M62 125 73 80q2-8 10-8h94q10 0 8 10l-10 43q-2 9-12 9H70q-9 0-8-9Z" fill="url(#front)" stroke="#719af6"/>
+    <path d="M74 81q2-8 10-8h93q7 0 7 6" stroke="#bbdaff" stroke-linecap="round"/>
+    <path d="M112 102h20m-9-10-2 20" stroke="#f3f8ff" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <path d="m47 49 2 6 6 2-6 2-2 6-2-6-6-2 6-2zm142-28 2.5 8 8 2.5-8 2.5-2.5 8-2.5-8-8-2.5 8-2.5z" fill="#8bb5fb"/>
+  <circle cx="198" cy="113" r="4" fill="#b4ccff"/><circle cx="77" cy="21" r="3" fill="#d1e2ff"/>
+</svg>
