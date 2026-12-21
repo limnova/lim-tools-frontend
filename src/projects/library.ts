@@ -41,7 +41,7 @@ function useIds(key: string) {
   return [ids, save] as const
 }
 
-export function useLibrary(userId: string, forgetProjects: (ids: number[]) => void) {
+export function useLibrary(userId: string) {
   const [view, setView] = useState<'list' | 'grid'>('list')
   const [starred, saveStars] = useIds('lim-tools.' + userId + '.starred')
   const [recent, saveRecent] = useIds('lim-tools.' + userId + '.recent')
@@ -55,7 +55,6 @@ export function useLibrary(userId: string, forgetProjects: (ids: number[]) => vo
   }
 
   function forget(ids: number[]) {
-    forgetProjects(ids)
     if (starred.some(id => ids.includes(id))) saveStars(starred.filter(id => !ids.includes(id)))
     if (recent.some(id => ids.includes(id))) saveRecent(recent.filter(id => !ids.includes(id)))
   }

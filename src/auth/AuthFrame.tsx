@@ -15,9 +15,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
     <Flex vertical align="center" justify="center" gap="large" style={style}>
       <Flex align="center" gap="small">
         <img src="/favicon.svg" width="34" height="34" alt="" />
-        <Typography.Title level={3} style={{ margin: 0 }}>
-          Lim Tools
-        </Typography.Title>
+        <Typography.Title level={3}>Lim Tools</Typography.Title>
       </Flex>
       {children}
     </Flex>
@@ -43,14 +41,7 @@ export function AuthCard({
 export function AuthLoading() {
   const style = useAuthPageStyle()
   return (
-    <Flex
-      vertical
-      align="center"
-      justify="center"
-      role="status"
-      aria-label="正在验证身份"
-      style={style}
-    >
+    <Flex vertical align="center" justify="center" role="status" aria-label="正在验证身份" style={style}>
       <Spin size="large" />
     </Flex>
   )
@@ -70,9 +61,7 @@ export function AuthProblem({
       <title>{title + ' · Lim Tools'}</title>
       <AuthCard role="alert">
         <Flex vertical gap="middle">
-          <Typography.Title level={4} style={{ margin: 0 }}>
-            {title}
-          </Typography.Title>
+          <Typography.Title level={4}>{title}</Typography.Title>
           <Typography.Text type="secondary">{detail}</Typography.Text>
           <Button type="primary" block onClick={() => location.reload()}>
             重新加载

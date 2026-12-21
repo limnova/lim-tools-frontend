@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Button, Card, Empty, Flex, Grid, Input, Segmented, Tooltip, Typography, theme } from 'antd'
+import { Button, Card, Col, Empty, Flex, Input, Row, Segmented, Tooltip, Typography } from 'antd'
 import {
   AppstoreOutlined,
   PlusOutlined,
@@ -32,7 +32,7 @@ function EmptyList({ collection, create }: { collection: Collection; create: () 
       : emptyMessages[collection]
 
   return (
-    <Flex align="center" justify="center" style={{ minHeight: 300, padding: '24px 0' }}>
+    <Flex align="center" justify="center">
       <Empty
         description={
           <Flex vertical align="center" gap={4}>
@@ -55,17 +55,14 @@ function EmptyList({ collection, create }: { collection: Collection; create: () 
 interface Props {
   collection: Collection
   library: Library
-  search: string
-  setSearch: (search: string) => void
 }
 
-export function ProjectList({ collection, library, search, setSearch }: Props) {
+export function ProjectList({ collection, library }: Props) {
   const { owner } = useSession()
-  const { token } = theme.useToken()
   const page = useProjectPage(collection, library)
   const navigate = useNavigate()
   const [operation, setOperation] = useState<Operation>()
-  const mobile = Grid.useBreakpoint().md === false
+  const [search, setSearch] = useState('')
   const query = search.trim().toLowerCase()
   const all = collection === 'projects'
   const items = page.data?.items ?? []
@@ -77,11 +74,7 @@ export function ProjectList({ collection, library, search, setSearch }: Props) {
 
   return (
     <>
-      <Card
-        role="region"
-        aria-label={titles[collection]}
-        styles={mobile ? { body: { padding: token.padding } } : undefined}
-      >
+      <Card role="region" aria-label={titles[collection]}>
         {page.error ? (
           <LoadError error={page.error} retry={page.refetch} />
         ) : page.isPending ? (
@@ -89,51 +82,54 @@ export function ProjectList({ collection, library, search, setSearch }: Props) {
         ) : !items.length ? (
           <EmptyList collection={collection} create={create} />
         ) : (
-          <>
-            <Flex wrap align="center" gap="small" style={{ marginBottom: 16 }}>
-              <Input
-                aria-label="搜索本页项目"
-                placeholder="搜索本页"
-                title="按项目名称或 ID 搜索本页"
-                prefix={<SearchOutlined aria-hidden="true" />}
-                allowClear
-                style={{ width: 280, maxWidth: '100%' }}
-                value={search}
-                onChange={event => setSearch(event.target.value)}
-              />
-              <Flex align="center" gap="small" style={{ marginInlineStart: 'auto' }}>
-                <Tooltip title="刷新">
-                  <Button
-                    type="text"
-                    icon={<ReloadOutlined />}
-                    aria-label="刷新"
-                    loading={page.isFetching}
-                    onClick={() => page.refetch()}
-                  />
-                </Tooltip>
-                <Segmented<'list' | 'grid'>
-                  value={library.view}
-                  onChange={library.setView}
-                  options={[
-                    {
-                      value: 'list',
-                      icon: <UnorderedListOutlined aria-label="列表视图" />,
-                      tooltip: '列表视图',
-                    },
-                    { value: 'grid', icon: <AppstoreOutlined aria-label="网格视图" />, tooltip: '网格视图' },
-                  ]}
+          <Flex vertical gap="middle">
+            <Row gutter={[8, 8]} align="middle">
+              <Col flex="auto">
+                <Input
+                  aria-label="搜索本页项目"
+                  placeholder="搜索本页"
+                  title="按项目名称或 ID 搜索本页"
+                  prefix={<SearchOutlined aria-hidden="true" />}
+                  allowClear
+                  value={search}
+                  onChange={event => setSearch(event.target.value)}
                 />
-                {all && owner && (
-                  <Button
-                    type="primary"
-                    icon={<PlusOutlined aria-hidden="true" />}
-                    onClick={create}
-                  >
-                    新建项目
-                  </Button>
-                )}
-              </Flex>
-            </Flex>
+              </Col>
+              <Col flex="none">
+                <Flex align="center" gap="small">
+                  <Tooltip title="刷新">
+                    <Button
+                      type="text"
+                      icon={<ReloadOutlined />}
+                      aria-label="刷新"
+                      loading={page.isFetching}
+                      onClick={() => page.refetch()}
+                    />
+                  </Tooltip>
+                  <Segmented<'list' | 'grid'>
+                    value={library.view}
+                    onChange={library.setView}
+                    options={[
+                      {
+                        value: 'list',
+                        icon: <UnorderedListOutlined aria-label="列表视图" />,
+                        tooltip: '列表视图',
+                      },
+                      { value: 'grid', icon: <AppstoreOutlined aria-label="网格视图" />, tooltip: '网格视图' },
+                    ]}
+                  />
+                  {all && owner && (
+                    <Button
+                      type="primary"
+                      icon={<PlusOutlined aria-hidden="true" />}
+                      onClick={create}
+                    >
+                      新建项目
+                    </Button>
+                  )}
+                </Flex>
+              </Col>
+            </Row>
             <Suspense fallback={<Loading />}>
               <ProjectResults
                 items={results}
@@ -144,7 +140,7 @@ export function ProjectList({ collection, library, search, setSearch }: Props) {
                 clearSearch={() => setSearch('')}
               />
             </Suspense>
-          </>
+          </Flex>
         )}
       </Card>
       {operation && (

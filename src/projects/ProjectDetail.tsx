@@ -59,18 +59,14 @@ export function ProjectDetail({ library }: { library: Library }) {
 
   return (
     <>
-      <AppLink
-        to={back}
-        state={from?.state}
-        replace
-        style={{ display: 'inline-block', marginBottom: 16 }}
-      >
-        <Flex component="span" align="center" gap={8}>
-          <ArrowLeftOutlined aria-hidden="true" />
-          返回{titles[origin]}
-        </Flex>
-      </AppLink>
-      <Card>
+      <Flex vertical gap="small">
+        <AppLink to={back} state={from?.state} replace>
+          <Flex component="span" align="center" gap={8}>
+            <ArrowLeftOutlined aria-hidden="true" />
+            返回{titles[origin]}
+          </Flex>
+        </AppLink>
+        <Card>
         {error ? (
           <LoadError error={error} retry={refetch} />
         ) : isPending ? (
@@ -78,19 +74,12 @@ export function ProjectDetail({ library }: { library: Library }) {
         ) : (
           <>
             <Flex align="center" justify="space-between" wrap gap="small">
-              <Flex align="center" gap="small" style={{ flex: '1 1 200px', minWidth: 0 }}>
-                <Typography.Title level={4} style={{ margin: 0, overflowWrap: 'anywhere' }}>
-                  {data.name}
-                </Typography.Title>
+              <Flex align="center" gap="small">
+                <Typography.Title level={4}>{data.name}</Typography.Title>
                 {!owner && <Tag color="blue">{data.access === 'editor' ? '可编辑' : '只读'}</Tag>}
                 <StarButton id={id} library={library} />
               </Flex>
-              <Flex
-                align="center"
-                wrap
-                gap="small"
-                style={{ width: mobile ? '100%' : undefined }}
-              >
+              <Flex align="center" wrap gap="small">
                 <Button
                   aria-label="复制链接"
                   title="复制项目链接，仅已获授权的账号可打开"
@@ -142,7 +131,8 @@ export function ProjectDetail({ library }: { library: Library }) {
             />
           </>
         )}
-      </Card>
+        </Card>
+      </Flex>
       {owner && sharing && data && !error && <SharePanel project={data} close={() => setSharing(false)} />}
       {operation && (
         <ProjectDialog

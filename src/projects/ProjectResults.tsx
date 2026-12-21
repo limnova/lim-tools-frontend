@@ -77,12 +77,7 @@ function Results({ items, library, page, edit }: Props) {
         rowKey="id"
         renderItem={project => (
           <List.Item>
-            <Card
-              size="small"
-              title={projectName(project)}
-              extra={actions(project)}
-              style={{ height: '100%' }}
-            >
+            <Card size="small" title={projectName(project)} extra={actions(project)}>
               <Space orientation="vertical" size={4}>
                 <Typography.Text type="secondary">
                   #{project.id} · v{project.version}
@@ -144,7 +139,7 @@ export default function ProjectResults(props: Props) {
   const { items, page } = props
   const previousLabel = page.directCursor ? '返回首页' : '上一页'
   return (
-    <>
+    <Flex vertical gap="middle">
       {items.length ? (
         <Results {...props} />
       ) : (
@@ -152,36 +147,38 @@ export default function ProjectResults(props: Props) {
           <Button onClick={props.clearSearch}>清空搜索</Button>
         </Empty>
       )}
-      <Flex align="center" wrap gap="small" style={{ marginTop: 16 }}>
-        <Typography.Text type="secondary" aria-live="polite" style={{ marginInlineEnd: 'auto' }}>
+      <Flex align="center" wrap justify="space-between" gap="small">
+        <Typography.Text type="secondary" aria-live="polite">
           {props.filtering ? `本页匹配 ${items.length} 项` : `本页 ${items.length} 项`}
         </Typography.Text>
-        {page.from.collection === 'projects' && (
-          <Select
-            aria-label="每页数量"
-            value={page.limit}
-            onChange={page.changeLimit}
-            options={[10, 20, 50].map(value => ({ value, label: value + ' 条/页' }))}
-          />
-        )}
-        <Button
-          aria-label={previousLabel}
-          icon={<LeftOutlined />}
-          disabled={!page.hasPrevious}
-          onClick={() => page.previous()}
-        >
-          {previousLabel}
-        </Button>
-        <Button
-          aria-label="下一页"
-          icon={<RightOutlined />}
-          iconPlacement="end"
-          disabled={!page.hasNext}
-          onClick={page.next}
-        >
-          下一页
-        </Button>
+        <Flex align="center" wrap gap="small">
+          {page.from.collection === 'projects' && (
+            <Select
+              aria-label="每页数量"
+              value={page.limit}
+              onChange={page.changeLimit}
+              options={[10, 20, 50].map(value => ({ value, label: value + ' 条/页' }))}
+            />
+          )}
+          <Button
+            aria-label={previousLabel}
+            icon={<LeftOutlined />}
+            disabled={!page.hasPrevious}
+            onClick={() => page.previous()}
+          >
+            {previousLabel}
+          </Button>
+          <Button
+            aria-label="下一页"
+            icon={<RightOutlined />}
+            iconPlacement="end"
+            disabled={!page.hasNext}
+            onClick={page.next}
+          >
+            下一页
+          </Button>
+        </Flex>
       </Flex>
-    </>
+    </Flex>
   )
 }

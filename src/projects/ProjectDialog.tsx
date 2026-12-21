@@ -86,7 +86,6 @@ export function ProjectDialog({ operation, close, saved, reload }: Props) {
               </>
             }
             description="删除后无法恢复，所有邀请和共享权限也会失效。"
-            style={{ overflowWrap: 'anywhere' }}
           />
         ) : (
           <Form layout="vertical" colon={false} onFinish={submit}>
@@ -95,7 +94,6 @@ export function ProjectDialog({ operation, close, saved, reload }: Props) {
               htmlFor="project-name"
               validateStatus={validation || error ? 'error' : undefined}
               help={validation ? <span role="alert">{validation}</span> : undefined}
-              style={{ marginBottom: 0 }}
             >
               <Input
                 id="project-name"

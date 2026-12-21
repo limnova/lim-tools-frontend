@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { App as AntApp, ConfigProvider } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
-import './index.css'
+import 'antd/dist/reset.css'
 import AuthGate from './auth/AuthGate'
 import { captureInvitation } from './auth/invitation'
 

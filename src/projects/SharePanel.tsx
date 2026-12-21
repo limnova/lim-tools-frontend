@@ -54,10 +54,9 @@ function InviteLink({ token, share }: { token: string; share: Share }) {
               aria-label="邀请链接"
               readOnly
               value={link}
-              style={{ minWidth: 0 }}
               onFocus={event => event.target.select()}
             />
-            <Button icon={<CopyOutlined aria-hidden="true" />} onClick={copy} style={{ flexShrink: 0 }}>
+            <Button icon={<CopyOutlined aria-hidden="true" />} onClick={copy}>
               复制邀请链接
             </Button>
           </Space.Compact>
@@ -160,11 +159,9 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
       keyboard={!busy}
       mask={{ closable: !busy }}
     >
-      <Flex vertical gap="middle" style={{ overflowWrap: 'anywhere' }}>
+      <Flex vertical gap="middle">
         <Flex vertical gap="small">
-          <Typography.Title level={4} style={{ margin: 0 }}>
-            {project.name}
-          </Typography.Title>
+          <Typography.Title level={4}>{project.name}</Typography.Title>
           <Typography.Text type="secondary">
             每条邀请有效期为 7 天，首位登录并接受邀请的朋友会获得权限，直到你主动移除。
           </Typography.Text>
@@ -175,7 +172,6 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
             htmlFor="share-label"
             validateStatus={validation ? 'error' : undefined}
             help={validation ? <span role="alert">{validation}</span> : undefined}
-            style={{ marginBottom: 8 }}
           >
             <Space.Compact block>
               <Input
@@ -201,7 +197,6 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
                 value={role}
                 onChange={setRole}
                 disabled={busy}
-                style={{ width: 108 }}
               />
             </Space.Compact>
           </Form.Item>
@@ -226,11 +221,9 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
           <InviteLink token={latest.token} share={active} />
         )}
 
-        <Divider style={{ margin: 0 }} />
+        <Divider />
         <Flex align="center" justify="space-between">
-          <Typography.Title level={5} style={{ margin: 0 }}>
-            朋友与邀请
-          </Typography.Title>
+          <Typography.Title level={5}>朋友与邀请</Typography.Title>
           <Button
             type="text"
             icon={<ReloadOutlined />}
@@ -256,7 +249,6 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
                   <Select<ShareRole>
                     key="role"
                     size="small"
-                    style={{ width: 88 }}
                     aria-label={'修改权限：' + item.label}
                     value={item.role}
                     options={roles}
@@ -303,7 +295,7 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
           }}
         >
           <Flex vertical gap="small">
-            <Typography.Paragraph style={{ marginBottom: 0 }}>
+            <Typography.Paragraph>
               {removing.userId
                 ? '「' + removing.label + '」将无法继续访问这个项目。'
                 : '「' + removing.label + '」的邀请链接会立即失效。如果已经领取，访问权限也会一并移除。'}

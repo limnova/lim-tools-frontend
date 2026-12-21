@@ -1,11 +1,10 @@
-import { Button, Flex, Result, Spin, Tooltip, Typography, theme } from 'antd'
+import { Button, Flex, Result, Spin, Tooltip, Typography } from 'antd'
 import { StarFilled, StarOutlined } from '@ant-design/icons'
 import { ApiError } from './api'
 import { useSession } from '../auth/session'
 import type { Library } from './library'
 
 export function StarButton({ id, library }: { id: number; library: Library }) {
-  const { token } = theme.useToken()
   const starred = library.starred.includes(id)
   const label = starred ? '取消星标' : '添加星标'
   return (
@@ -16,7 +15,7 @@ export function StarButton({ id, library }: { id: number; library: Library }) {
         aria-label={label}
         aria-pressed={starred}
         onClick={() => library.toggleStar(id)}
-        icon={starred ? <StarFilled style={{ color: token.colorWarning }} /> : <StarOutlined />}
+        icon={starred ? <StarFilled /> : <StarOutlined />}
       />
     </Tooltip>
   )
@@ -27,7 +26,7 @@ export function ProjectTime({ value }: { value: string }) {
   const pad = (n: number) => n.toString().padStart(2, '0')
   const text = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
   return (
-    <time dateTime={value} title={date.toLocaleString('zh-CN')} style={{ fontVariantNumeric: 'tabular-nums' }}>
+    <time dateTime={value} title={date.toLocaleString('zh-CN')}>
       {text}
     </time>
   )
@@ -35,13 +34,7 @@ export function ProjectTime({ value }: { value: string }) {
 
 export function Loading() {
   return (
-    <Flex
-      align="center"
-      justify="center"
-      role="status"
-      aria-label="加载项目"
-      style={{ minHeight: 300, padding: '24px 0' }}
-    >
+    <Flex align="center" justify="center" role="status" aria-label="加载项目">
       <Spin />
     </Flex>
   )

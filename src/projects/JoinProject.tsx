@@ -41,11 +41,11 @@ export function JoinProject() {
       <AuthCard title="项目邀请">
         <Flex vertical gap="middle">
           {!token ? (
-            <Typography.Paragraph style={{ marginBottom: 0 }}>
+            <Typography.Paragraph>
               缺少邀请信息，请重新打开完整的邀请链接。
             </Typography.Paragraph>
           ) : owner ? (
-            <Typography.Paragraph style={{ marginBottom: 0 }}>
+            <Typography.Paragraph>
               当前登录的是所有者账号。请将链接私下发给朋友，或切换到朋友的账号。
             </Typography.Paragraph>
           ) : preview.isLoading ? (
@@ -53,7 +53,7 @@ export function JoinProject() {
           ) : (
             canAccept && (
               <>
-                <Typography.Title level={4} style={{ margin: 0 }}>
+                <Typography.Title level={4}>
                   {preview.data?.name}
                 </Typography.Title>
                 <Flex align="center" gap="small" wrap>
@@ -62,7 +62,7 @@ export function JoinProject() {
                     {preview.data?.role === 'editor' ? '可以查看和重命名项目' : '可以查看项目'}
                   </Typography.Text>
                 </Flex>
-                <Typography.Paragraph style={{ marginBottom: 0 }}>
+                <Typography.Paragraph>
                   将以「{name}」加入。所有者会看到你的账号 ID，这条邀请只能使用一次。
                 </Typography.Paragraph>
               </>

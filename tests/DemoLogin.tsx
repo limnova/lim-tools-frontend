@@ -59,7 +59,7 @@ export default function DemoLogin() {
         <AuthCard>
           <Flex vertical gap="middle">
             <Flex align="center" justify="space-between" wrap gap="small">
-              <Typography.Title level={4} style={{ margin: 0 }}>
+              <Typography.Title level={4}>
                 {joining ? '你收到了一份项目邀请' : '进入个人工作区'}
               </Typography.Title>
               <Tag icon={<ExperimentOutlined aria-hidden="true" />} color="blue">

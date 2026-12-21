@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Navigate, Route, Routes, useNavigate } from 'react-router'
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import {
   Avatar,
   Button,
@@ -11,7 +11,6 @@ import {
   Layout,
   Menu,
   Result,
-  Tabs,
   Tooltip,
   Typography,
   theme,
@@ -19,7 +18,6 @@ import {
 import {
   AppstoreOutlined,
   DownOutlined,
-  EllipsisOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuOutlined,
@@ -31,10 +29,19 @@ import { ProjectList } from './projects/ProjectList'
 import { ProjectDetail } from './projects/ProjectDetail'
 import { JoinProject } from './projects/JoinProject'
 import { useSession } from './auth/session'
+import { validId } from './projects/api'
 import { titles, useLibrary, type Collection } from './projects/library'
-import { describePage, useWorkspaceTabs } from './useWorkspaceTabs'
 
 const collections = Object.keys(titles) as Collection[]
+
+function describePage(path: string) {
+  const collection = collections.find(key => path === '/' + key)
+  if (collection) return { title: titles[collection], collection }
+  const detail = path.match(/^\/projects\/([1-9]\d*)$/)
+  if (detail && validId(Number(detail[1])))
+    return { title: '项目详情', id: detail[1], collection: 'projects' as const }
+  return { title: '页面不存在' }
+}
 
 function Navigation({ current, close }: { current?: Collection; close?: () => void }) {
   const navigate = useNavigate()
@@ -109,16 +116,12 @@ function Guide() {
         />
       </Tooltip>
       <Drawer open={open} title="使用指南" onClose={() => setOpen(false)}>
-        <Flex vertical gap="small">
-          {sections.map(section => (
-            <Flex key={section.title} vertical gap={4}>
-              <Typography.Title level={5} style={{ margin: 0 }}>
-                {section.title}
-              </Typography.Title>
-              <Typography.Paragraph style={{ margin: 0 }}>{section.text}</Typography.Paragraph>
-            </Flex>
-          ))}
-        </Flex>
+        {sections.map(section => (
+          <div key={section.title}>
+            <Typography.Title level={5}>{section.title}</Typography.Title>
+            <Typography.Paragraph>{section.text}</Typography.Paragraph>
+          </div>
+        ))}
       </Drawer>
     </>
   )
@@ -141,14 +144,7 @@ function AccountMenu() {
               {
                 key: 'id',
                 label: (
-                  <Typography.Text
-                    type="secondary"
-                    ellipsis
-                    title={userId}
-                    style={{ maxWidth: 240 }}
-                  >
-                    {userId}
-                  </Typography.Text>
+                  <Typography.Text type="secondary">{userId}</Typography.Text>
                 ),
                 disabled: true,
               },
@@ -159,15 +155,15 @@ function AccountMenu() {
         ],
       }}
     >
-      <Button type="text" aria-label="账号菜单" title={name}>
+      <Button color="default" variant="link" aria-label="账号菜单" title={name}>
         <Flex component="span" align="center" gap={4}>
           <Avatar>{Array.from(name)[0]?.toUpperCase()}</Avatar>
           {!mobile && (
             <>
-              <Typography.Text ellipsis title={name} style={{ maxWidth: 120 }}>
-                {name}
+              <Typography.Text>{name}</Typography.Text>
+              <Typography.Text type="secondary">
+                <DownOutlined aria-hidden="true" />
               </Typography.Text>
-              <DownOutlined aria-hidden="true" />
             </>
           )}
         </Flex>
@@ -182,55 +178,20 @@ export default function App() {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const { userId } = useSession()
-  const tabs = useWorkspaceTabs()
-  const library = useLibrary(userId, tabs.forgetProjects)
-  if (tabs.path === '/join') return <JoinProject />
+  const location = useLocation()
+  const path = location.pathname.replace(/\/$/, '') || '/projects'
+  const library = useLibrary(userId)
+  if (path === '/join') return <JoinProject />
 
-  const { collection, title } = describePage(tabs.path)
+  const { collection, title } = describePage(path)
   const toggleLabel = mobile ? '打开导航' : collapsed ? '展开侧栏' : '收起侧栏'
   const brand = (
     <AppLink to="/projects" aria-label="Lim Tools" onClick={() => setMobileOpen(false)}>
       <Flex align="center" gap="small">
         <img src="/favicon.svg" width="32" height="32" alt="" />
-        {(mobile || !collapsed) && (
-          <Typography.Text strong style={{ fontSize: 18 }}>
-            Lim Tools
-          </Typography.Text>
-        )}
+        {(mobile || !collapsed) && <Typography.Text strong>Lim Tools</Typography.Text>}
       </Flex>
     </AppLink>
-  )
-  const content = (
-    <Layout.Content style={{ padding: mobile ? 12 : 16 }}>
-      <Routes>
-        <Route path="/" element={<Navigate to="/projects" replace />} />
-        {collections.map(key => (
-          <Route
-            key={key}
-            path={'/' + key}
-            element={
-              <ProjectList
-                collection={key}
-                library={library}
-                search={tabs.filter}
-                setSearch={tabs.setFilter}
-              />
-            }
-          />
-        ))}
-        <Route path="/projects/:id" element={<ProjectDetail library={library} />} />
-        <Route
-          path="*"
-          element={
-            <Result
-              status="404"
-              title="页面不存在"
-              extra={<AppLink to="/projects">返回项目管理</AppLink>}
-            />
-          }
-        />
-      </Routes>
-    </Layout.Content>
   )
 
   return (
@@ -259,7 +220,6 @@ export default function App() {
         placement="left"
         size={256}
         open={mobile && mobileOpen}
-        styles={{ body: { padding: 0 } }}
         onClose={() => setMobileOpen(false)}
       >
         <Navigation current={collection} close={() => setMobileOpen(false)} />
@@ -267,57 +227,51 @@ export default function App() {
       <Layout>
         <Layout.Header
           style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
             background: token.colorBgContainer,
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
             paddingInline: mobile ? 8 : 16,
-            lineHeight: 'normal',
           }}
         >
-          <Flex align="center" justify="space-between">
-            <Flex align="center" gap="small">
-              <Button
-                type="text"
-                aria-label={toggleLabel}
-                title={toggleLabel}
-                icon={mobile ? <MenuOutlined /> : collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-                onClick={() => (mobile ? setMobileOpen(true) : setCollapsed(!collapsed))}
-              />
-              <Typography.Text strong>{title}</Typography.Text>
-            </Flex>
-            <Flex align="center" gap={4}>
-              <Guide />
-              <Divider vertical />
-              <AccountMenu />
-            </Flex>
+          <Flex align="center" gap="small">
+            <Button
+              type="text"
+              aria-label={toggleLabel}
+              title={toggleLabel}
+              icon={mobile ? <MenuOutlined /> : collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              onClick={() => (mobile ? setMobileOpen(true) : setCollapsed(!collapsed))}
+            />
+            <Typography.Text strong>{title}</Typography.Text>
+          </Flex>
+          <Flex align="center" gap={4}>
+            <Guide />
+            <Divider vertical />
+            <AccountMenu />
           </Flex>
         </Layout.Header>
-        <Tabs
-          type="editable-card"
-          size={mobile ? 'small' : 'medium'}
-          hideAdd
-          destroyOnHidden
-          more={{ trigger: 'click', icon: <EllipsisOutlined aria-label="更多标签页" /> }}
-          style={{ minHeight: 0, flex: 1, background: token.colorBgContainer }}
-          styles={{
-            header: { margin: mobile ? '0 12px' : '0 16px' },
-            body: { height: '100%', background: token.colorBgLayout },
-            content: { height: '100%', overflow: 'auto' },
-          }}
-          activeKey={tabs.path}
-          onChange={tabs.select}
-          onEdit={(key, action) => {
-            if (action === 'remove' && typeof key === 'string') tabs.close(key)
-          }}
-          items={tabs.paths.map(path => {
-            const page = describePage(path)
-            return {
-              key: path,
-              label: page.id ? '项目 #' + page.id : page.title,
-              closable: path !== '/projects',
-              children: path === tabs.path ? content : null,
-            }
-          })}
-        />
+        <Layout.Content
+          style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: mobile ? 12 : 16 }}
+        >
+          <Routes>
+            <Route path="/" element={<Navigate to="/projects" replace />} />
+            {collections.map(key => (
+              <Route key={key} path={'/' + key} element={<ProjectList collection={key} library={library} />} />
+            ))}
+            <Route path="/projects/:id" element={<ProjectDetail library={library} />} />
+            <Route
+              path="*"
+              element={
+                <Result
+                  status="404"
+                  title="页面不存在"
+                  extra={<AppLink to="/projects">返回项目管理</AppLink>}
+                />
+              }
+            />
+          </Routes>
+        </Layout.Content>
       </Layout>
     </Layout>
   )
