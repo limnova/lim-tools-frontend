@@ -1,12 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
+import { loadSessions, mockClerk } from './clerk-mock.ts'
 
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true })
 }
 
+test.beforeEach(async ({ page, request }) => {
+  await mockClerk(page, await loadSessions(request), 'owner')
+})
+
 async function openProject(page: Page, name: string) {
   await page.goto('/')
-  await button(page, '以所有者身份登录').click()
   await button(page, '新建项目').click()
   await page.getByLabel('项目名称', { exact: true }).fill(name)
   await button(page, '创建项目').click()
@@ -22,27 +26,21 @@ async function invite(page: Page, label: string) {
   return url
 }
 
-async function signOut(page: Page) {
-  await button(page, '账号菜单').click()
-  await page.getByRole('menuitem', { name: '退出登录' }).click()
-  await expect(button(page, '以朋友身份登录')).toBeVisible()
-}
-
 test('只有签名会话可以调用项目接口，朋友不能给自己提权', async ({ request }) => {
   const path = '/api/v1/projects'
   expect((await request.get(path)).status()).toBe(401)
-  expect((await request.get('/api/demo', { headers: { Origin: 'https://example.org' } })).status()).toBe(403)
-  const { friend } = await (await request.get('/api/demo')).json()
-  const headers = { Authorization: 'Bearer ' + friend.token, 'X-User-Id': 'user_owner', 'X-Role': 'owner' }
+  expect((await request.get('/api/test-sessions', { headers: { Origin: 'https://example.org' } })).status()).toBe(403)
+  const { friend } = await loadSessions(request)
+  const headers = { Authorization: 'Bearer ' + friend.token, 'X-User-Id': 'user_test_owner', 'X-Role': 'owner' }
   const me = await request.get('/api/v1/me', { headers })
-  expect(await me.json()).toEqual({ userId: 'user_friend', owner: false })
+  expect(await me.json()).toEqual({ userId: 'user_test_friend', owner: false })
   expect(me.headers()['cache-control']).toContain('no-store')
   expect((await request.post(path, { headers, data: { name: '越权创建' } })).status()).toBe(403)
   headers.Authorization += 'tampered'
   expect((await request.get(path, { headers })).status()).toBe(401)
 })
 
-test('朋友先预览再加入，权限可调整和收回，已领取的链接不能重复使用', async ({ page, browser, context }) => {
+test('朋友先预览再加入，权限可调整和收回，已领取的链接不能重复使用', async ({ page, request, browser, context }) => {
   await openProject(page, '分享给朋友的计划')
   const detail = page.url()
   const url = await invite(page, '小林的私人备注')
@@ -53,11 +51,11 @@ test('朋友先预览再加入，权限可调整和收回，已领取的链接�
   await expect(page.getByText('待领取')).toBeVisible()
 
   const guest = await browser.newPage({ viewport: { width: 375, height: 760 } })
+  await mockClerk(guest, await loadSessions(request), 'friend')
   const requests: string[] = []
   guest.on('request', request => requests.push(request.url()))
   try {
     await guest.goto(url)
-    await button(guest, '以朋友身份登录').click()
     await expect(guest.getByRole('heading', { name: '分享给朋友的计划' })).toBeVisible()
     await expect(guest.getByText('小林的私人备注')).toHaveCount(0)
     await expect(guest.getByText('只读')).toBeVisible()
@@ -117,7 +115,7 @@ test('朋友先预览再加入，权限可调整和收回，已领取的链接�
   }
 })
 
-test('窄屏可撤销未领取邀请，切换账号时星标和最近访问隔离', async ({ page }) => {
+test('窄屏可撤销未领取邀请，不同账号的星标和最近访问隔离', async ({ page, request, browser, baseURL }) => {
   await page.setViewportSize({ width: 320, height: 760 })
   await openProject(page, '本人的私有项目')
   await button(page, '添加星标').click()
@@ -131,17 +129,21 @@ test('窄屏可撤销未领取邀请，切换账号时星标和最近访问隔�
   await expect(page.getByRole('dialog')).toBeHidden()
   await page.goto(url)
   await expect(page.getByText(/当前登录的是所有者账号/)).toBeVisible()
-  await button(page, '切换账号').click()
-  await button(page, '以朋友身份登录').click()
-  await expect(page.getByText(/邀请已失效/)).toBeVisible()
-  await button(page, '返回项目管理').click()
-  await expect(page.getByText('还没有共享项目')).toBeVisible()
-  await page.goto('/starred')
-  await expect(page.getByText('暂无星标项目')).toBeVisible()
-  await page.goto('/recent')
-  await expect(page.getByText('暂无访问记录')).toBeVisible()
-  await signOut(page)
-  await button(page, '以所有者身份登录').click()
+
+  const guest = await browser.newPage({ viewport: { width: 320, height: 760 } })
+  await mockClerk(guest, await loadSessions(request), 'friend')
+  try {
+    await guest.goto(url)
+    await expect(guest.getByText(/邀请已失效/)).toBeVisible()
+    await button(guest, '返回项目管理').click()
+    await expect(guest.getByText('还没有共享项目')).toBeVisible()
+    await guest.goto(baseURL + '/starred')
+    await expect(guest.getByText('暂无星标项目')).toBeVisible()
+    await guest.goto(baseURL + '/recent')
+    await expect(guest.getByText('暂无访问记录')).toBeVisible()
+  } finally {
+    await guest.close()
+  }
   await page.goto('/starred')
   await expect(page.getByRole('link', { name: '本人的私有项目' })).toBeVisible()
 })
@@ -153,5 +155,5 @@ test('会话被拒绝后不再显示之前加载的项目', async ({ page }) => 
   await expect(page.getByText('登录状态已失效')).toBeVisible()
   await expect(page.getByText('登录过期时隐藏')).toHaveCount(0)
   await button(page, '退出登录').click()
-  await expect(button(page, '以所有者身份登录')).toBeVisible()
+  await expect(page.getByText('登录 /projects 注册 /projects')).toBeVisible()
 })

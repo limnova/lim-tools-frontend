@@ -1,10 +1,7 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { AuthLoading, AuthProblem } from './AuthFrame'
 
-const Login =
-  import.meta.env.MODE === 'demo'
-    ? lazy(() => import('../../tests/DemoLogin'))
-    : lazy(() => import('./ClerkLogin'))
+const Login = lazy(() => import('./ClerkLogin'))
 
 export default class AuthGate extends Component {
   state = { failed: false }

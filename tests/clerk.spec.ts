@@ -12,7 +12,7 @@ async function serveBuild(page: Page, baseURL: string | undefined, dir: string, 
   const unexpected: string[] = []
   await page.route('**/*', route => {
     const { origin, pathname } = new URL(route.request().url())
-    if (origin !== baseURL || pathname === '/api/demo' || (!key && pathname.startsWith('/api/'))) {
+    if (origin !== baseURL || pathname === '/api/test-sessions' || (!key && pathname.startsWith('/api/'))) {
       unexpected.push(origin + pathname)
       return route.abort()
     }
@@ -23,7 +23,7 @@ async function serveBuild(page: Page, baseURL: string | undefined, dir: string, 
   return unexpected
 }
 
-test('未配置 Clerk 时拒绝访问，不加载项目或使用演示账号', async ({ page, baseURL }, info) => {
+test('未配置 Clerk 时拒绝访问，不加载项目', async ({ page, baseURL }, info) => {
   const unexpected = await serveBuild(page, baseURL, info.outputPath('unconfigured'), '')
   await page.goto('/projects')
   await expect(page.getByRole('heading', { name: '尚未配置登录' })).toBeVisible()
@@ -33,10 +33,10 @@ test('未配置 Clerk 时拒绝访问，不加载项目或使用演示账号', a
 
 // Exercise the ordinary build and @clerk/react. Only the network-loaded ClerkJS
 // client is simulated. API requests still reach the real signature verifier.
-test('正式登录入口保留邀请、按会话加载账号，并且不提供演示入口', async ({ page, request, baseURL }, info) => {
-  const key = 'pk_test_' + Buffer.from('clerk.demo.invalid$').toString('base64url')
+test('登录入口保留邀请并按会话加载账号', async ({ page, request, baseURL }, info) => {
+  const key = 'pk_test_' + Buffer.from('clerk.test.invalid$').toString('base64url')
   const unexpected = await serveBuild(page, baseURL, info.outputPath('clerk-build'), key)
-  const sessions = await (await request.get('/api/demo')).json()
+  const sessions = await (await request.get('/api/test-sessions')).json()
   await page.addInitScript(data => {
     const alias = sessionStorage.getItem('test-account')
     const account = alias ? data[alias] : null

@@ -2,22 +2,6 @@
 
 一个工作区由一个账号管理。朋友通过单个项目的邀请链接加入。Clerk 管理登录，Go API 按项目校验访问权限。
 
-## 本地隔离体验
-
-在完整的 lim-tools 工作区根目录运行以下命令。需要 Node.js 22.22+、npm、Bash 4.3+、Go 1.26.10+ 和 PostgreSQL 服务端工具，确保本机 5187 和 18188 端口空闲。
-
-```bash
-npm --prefix frontend ci
-npm --prefix frontend run demo
-```
-
-1. 打开[演示工作区](http://127.0.0.1:5187/)，选择「以所有者身份登录」，新建一个项目。
-2. 在项目详情中点击「分享项目」，填写仅自己可见的朋友备注。默认只读，也可以授予编辑权限。生成并复制邀请链接。
-3. 在本机另一个浏览器窗口中打开链接，选择「以朋友身份登录」。如果仍以所有者登录，可点击「切换账号」。预览项目和权限后，点击「接受邀请」。
-4. 回到所有者的分享面板，点击刷新，试试调整权限或移除朋友。朋友刷新页面后可以看到变化。每次读写都由服务端重新校验权限。
-
-脚本在临时目录中启动 PostgreSQL、真实 Go API 和 Vite，使用每次新生成的密钥签发本地测试会话。脚本不读取开发库配置，不需要 Clerk 应用。演示入口仅供本机使用，测试会话有效期为 8 小时。按 Ctrl+C 停止服务并清理临时数据库。浏览器中的星标和历史需单独清理。
-
 ## 接入自己的 Clerk 应用
 
 1. 在 [Clerk Dashboard](https://dashboard.clerk.com/) 选择一个应用，启用需要的登录方式。将 [Publishable Key](https://clerk.com/docs/react/getting-started/quickstart) 填入 `frontend/.env.local` 的 `VITE_CLERK_PUBLISHABLE_KEY`，示例见 [.env.example](.env.example)。浏览器会收到所有 `VITE_` 配置，请勿填写 Secret Key。
@@ -53,6 +37,6 @@ npm run test:e2e
 PLAYWRIGHT_PRODUCTION=1 npm run test:e2e
 ```
 
-浏览器测试自动启动并清理隔离环境。最后一条在临时目录中构建并预览演示版。正常的 `npm run build` 输出至 `dist/`，不含演示账号或测试会话服务。Linux 上的 Chromium 还需要相应的系统依赖。
+浏览器测试自动启动并清理隔离测试环境，使用本地模拟的 Clerk 会话调用真实 Go API。最后一条在临时目录中构建并预览测试版本。正常的 `npm run build` 输出至 `dist/`，不包含测试会话服务。Linux 上的 Chromium 还需要相应的系统依赖。
 
 开发代理默认把 `/api` 转发至 `http://127.0.0.1:8080`，启动 Vite 前可以指定 `REACT_DEMO_API_TARGET`。生产部署时用 HTTPS 提供前端，同源转发 `/api/` 至 Go 服务，其他前端路径回退至 `index.html`。请保留 Authorization 请求头，避免缓存 API 或记录凭证与请求体。

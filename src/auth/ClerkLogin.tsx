@@ -37,7 +37,7 @@ export default function ClerkLogin() {
     return (
       <AuthProblem
         title="尚未配置登录"
-        detail="请配置 Clerk 的 Publishable Key 并重新构建前端。仅在本机体验时可运行 npm run demo。"
+        detail="请配置 Clerk 的 Publishable Key 并重新构建前端。"
       />
     )
   }

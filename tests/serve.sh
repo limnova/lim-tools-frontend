@@ -2,7 +2,7 @@
 # Start a disposable database, the real API and the Vite proxy for browser tests.
 set -euo pipefail
 umask 077
-echo '临时演示环境，退出后清理测试数据库。'
+echo '临时测试环境，退出后清理测试数据库。'
 frontend="$(cd "$(dirname "$0")/.." && pwd)"
 backend="$(cd "$frontend/../backend" && pwd)"
 work="$(mktemp -d /tmp/lim-tools-e2e.XXXXXXXX)"
@@ -30,12 +30,13 @@ export REACT_DEMO_DATABASE_URL="postgresql://react_demo@/react_demo_test?host=$s
 export REACT_DEMO_LOG_LEVEL=info
 export REACT_DEMO_ADDR=127.0.0.1:18188
 export REACT_DEMO_API_TARGET="http://$REACT_DEMO_ADDR"
-export LIM_DEMO_DIR="$work"
+export LIM_E2E_DIR="$work"
 export APP_ORIGIN=http://127.0.0.1:5187
-export CLERK_ISSUER=https://clerk.demo.invalid
-export CLERK_OWNER_ID=user_owner
+export CLERK_ISSUER=https://clerk.test.invalid
+export CLERK_OWNER_ID=user_test_owner
 unset VITE_CLERK_PUBLISHABLE_KEY
-node "$frontend/tests/demo-keys.mjs"
+export VITE_CLERK_PUBLISHABLE_KEY=pk_test_Y2xlcmsudGVzdC5pbnZhbGlkJA
+node "$frontend/tests/test-keys.mjs"
 CLERK_JWT_KEY="$(cat public.pem)"
 export CLERK_JWT_KEY
 "$work/migrate" up
@@ -49,7 +50,7 @@ for i in {1..100}; do
 done
 cd "$frontend"
 mode=()
-options=(--config tests/vite.demo.ts --mode demo)
+options=(--config tests/vite.e2e.ts)
 if [[ "${PLAYWRIGHT_PRODUCTION:-0}" == 1 ]]; then
   node_modules/.bin/vite build "${options[@]}"
   mode=(preview)

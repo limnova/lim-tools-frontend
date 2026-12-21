@@ -1,18 +1,21 @@
 import { test as base } from '@playwright/test'
+import { loadSessions, mockClerk } from './clerk-mock.ts'
 
-// Existing project-management tests use a signed owner session in both clients.
+// Existing project-management tests run as a signed owner session through the real API.
 export const test = base.extend({
-  page: async ({ page }, runTest) => {
-    await page.addInitScript(() => sessionStorage.setItem('lim-tools.demo-user', 'owner'))
-    await runTest(page)
-  },
   request: async ({ request, playwright, baseURL }, runTest) => {
-    const sessions = await (await request.get('/api/demo')).json()
+    const sessions = await loadSessions(request)
     const owner = await playwright.request.newContext({
       baseURL,
       extraHTTPHeaders: { Authorization: 'Bearer ' + sessions.owner.token },
     })
     await runTest(owner)
     await owner.dispose()
+  },
+  page: async ({ page, baseURL }, runTest) => {
+    const request = await page.request.get(baseURL + '/api/test-sessions')
+    const sessions = await request.json()
+    await mockClerk(page, sessions, 'owner')
+    await runTest(page)
   },
 })
