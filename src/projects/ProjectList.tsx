@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { Button, Card, Empty, Flex, Grid, Input, Segmented, Tooltip, Typography, theme } from 'antd'
 import {
   AppstoreOutlined,
@@ -8,6 +8,7 @@ import {
   SearchOutlined,
   UnorderedListOutlined,
 } from '@ant-design/icons'
+import { AppLink } from '../AppLink'
 import { titles, type Collection, type Library } from './library'
 import { ProjectDialog, type Operation } from './ProjectDialog'
 import { LoadError, Loading } from './ProjectParts'
@@ -31,13 +32,13 @@ function EmptyList({ collection, create }: { collection: Collection; create: () 
       : emptyMessages[collection]
 
   return (
-    <div className="project-placeholder">
+    <Flex align="center" justify="center" style={{ minHeight: 300, padding: '24px 0' }}>
       <Empty
         description={
-          <>
-            <div>{title}</div>
+          <Flex vertical align="center" gap={4}>
+            <Typography.Text>{title}</Typography.Text>
             {hint && <Typography.Text type="secondary">{hint}</Typography.Text>}
-          </>
+          </Flex>
         }
       >
         {all && owner && (
@@ -45,9 +46,9 @@ function EmptyList({ collection, create }: { collection: Collection; create: () 
             新建项目
           </Button>
         )}
-        {!all && <Link to="/projects">前往项目管理</Link>}
+        {!all && <AppLink to="/projects">前往项目管理</AppLink>}
       </Empty>
-    </div>
+    </Flex>
   )
 }
 
@@ -89,18 +90,18 @@ export function ProjectList({ collection, library, search, setSearch }: Props) {
           <EmptyList collection={collection} create={create} />
         ) : (
           <>
-            <div className="project-toolbar">
+            <Flex wrap align="center" gap="small" style={{ marginBottom: 16 }}>
               <Input
                 aria-label="搜索本页项目"
                 placeholder="搜索本页"
                 title="按项目名称或 ID 搜索本页"
-                prefix={<SearchOutlined aria-hidden="true" style={{ color: token.colorTextPlaceholder }} />}
+                prefix={<SearchOutlined aria-hidden="true" />}
                 allowClear
-                className="project-search"
+                style={{ width: 280, maxWidth: '100%' }}
                 value={search}
                 onChange={event => setSearch(event.target.value)}
               />
-              <Flex align="center" gap="small" className="project-actions">
+              <Flex align="center" gap="small" style={{ marginInlineStart: 'auto' }}>
                 <Tooltip title="刷新">
                   <Button
                     type="text"
@@ -127,13 +128,12 @@ export function ProjectList({ collection, library, search, setSearch }: Props) {
                     type="primary"
                     icon={<PlusOutlined aria-hidden="true" />}
                     onClick={create}
-                    className="project-create"
                   >
                     新建项目
                   </Button>
                 )}
               </Flex>
-            </div>
+            </Flex>
             <Suspense fallback={<Loading />}>
               <ProjectResults
                 items={results}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, App, Input, Modal, Typography } from 'antd'
+import { Alert, App, Flex, Form, Input, Modal } from 'antd'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '../auth/session'
 import { ApiError, type Project } from './api'
@@ -75,7 +75,7 @@ export function ProjectDialog({ operation, close, saved, reload }: Props) {
       confirmLoading={isPending}
       cancelText="取消"
     >
-      <div className="dialog-content">
+      <Flex vertical gap="middle">
         {deleting ? (
           <Alert
             showIcon
@@ -89,32 +89,36 @@ export function ProjectDialog({ operation, close, saved, reload }: Props) {
             style={{ overflowWrap: 'anywhere' }}
           />
         ) : (
-          <>
-            <label htmlFor="project-name">项目名称</label>
-            <Input
-              id="project-name"
-              autoFocus
-              placeholder="请输入项目名称"
-              value={name}
-              disabled={isPending || stale}
-              count={{ max: 100, show: true, strategy: text => Array.from(text).length }}
-              aria-invalid={!!validation || !!error}
-              status={validation || error ? 'error' : undefined}
-              onPressEnter={event => {
-                if (!event.nativeEvent.isComposing) submit()
-              }}
-              onChange={event => {
-                setName(event.target.value)
-                setValidation('')
-                if (error) reset()
-              }}
-            />
-          </>
-        )}
-        {validation && (
-          <Typography.Text role="alert" type="danger">
-            {validation}
-          </Typography.Text>
+          <Form layout="vertical" colon={false} onFinish={submit}>
+            <Form.Item
+              label="项目名称"
+              htmlFor="project-name"
+              validateStatus={validation || error ? 'error' : undefined}
+              help={validation ? <span role="alert">{validation}</span> : undefined}
+              style={{ marginBottom: 0 }}
+            >
+              <Input
+                id="project-name"
+                autoFocus
+                placeholder="请输入项目名称"
+                value={name}
+                disabled={isPending || stale}
+                count={{ max: 100, show: true, strategy: text => Array.from(text).length }}
+                aria-invalid={!!validation || !!error}
+                onPressEnter={event => {
+                  if (!event.nativeEvent.isComposing) {
+                    event.preventDefault()
+                    submit()
+                  }
+                }}
+                onChange={event => {
+                  setName(event.target.value)
+                  setValidation('')
+                  if (error) reset()
+                }}
+              />
+            </Form.Item>
+          </Form>
         )}
         {error && (
           <Alert
@@ -128,7 +132,7 @@ export function ProjectDialog({ operation, close, saved, reload }: Props) {
             }
           />
         )}
-      </div>
+      </Flex>
     </Modal>
   )
 }

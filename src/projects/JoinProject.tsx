@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Card, Flex, Spin, Tag, Typography } from 'antd'
-import { AuthFrame } from '../auth/AuthFrame'
+import { Alert, Button, Flex, Spin, Tag, Typography } from 'antd'
+import { AuthCard, AuthFrame } from '../auth/AuthFrame'
 import { clearInvitation, pendingInvitation } from '../auth/invitation'
 import { useSession } from '../auth/session'
 import { ApiError } from './api'
@@ -38,12 +38,16 @@ export function JoinProject() {
   return (
     <AuthFrame>
       <title>项目邀请 · Lim Tools</title>
-      <Card title="项目邀请" className="auth-card">
+      <AuthCard title="项目邀请">
         <Flex vertical gap="middle">
           {!token ? (
-            <p>缺少邀请信息，请重新打开完整的邀请链接。</p>
+            <Typography.Paragraph style={{ marginBottom: 0 }}>
+              缺少邀请信息，请重新打开完整的邀请链接。
+            </Typography.Paragraph>
           ) : owner ? (
-            <p>当前登录的是所有者账号。请将链接私下发给朋友，或切换到朋友的账号。</p>
+            <Typography.Paragraph style={{ marginBottom: 0 }}>
+              当前登录的是所有者账号。请将链接私下发给朋友，或切换到朋友的账号。
+            </Typography.Paragraph>
           ) : preview.isLoading ? (
             <Spin />
           ) : (
@@ -52,11 +56,15 @@ export function JoinProject() {
                 <Typography.Title level={4} style={{ margin: 0 }}>
                   {preview.data?.name}
                 </Typography.Title>
-                <div>
+                <Flex align="center" gap="small" wrap>
                   <Tag color="blue">{preview.data?.role === 'editor' ? '可编辑' : '只读'}</Tag>
-                  {preview.data?.role === 'editor' ? '可以查看和重命名项目' : '可以查看项目'}
-                </div>
-                <p>将以「{name}」加入。所有者会看到你的账号 ID，这条邀请只能使用一次。</p>
+                  <Typography.Text>
+                    {preview.data?.role === 'editor' ? '可以查看和重命名项目' : '可以查看项目'}
+                  </Typography.Text>
+                </Flex>
+                <Typography.Paragraph style={{ marginBottom: 0 }}>
+                  将以「{name}」加入。所有者会看到你的账号 ID，这条邀请只能使用一次。
+                </Typography.Paragraph>
               </>
             )
           )}
@@ -76,7 +84,7 @@ export function JoinProject() {
             </Button>
           )}
         </Flex>
-      </Card>
+      </AuthCard>
     </AuthFrame>
   )
 }

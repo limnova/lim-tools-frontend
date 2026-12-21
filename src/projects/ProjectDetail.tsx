@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { App, Button, Card, Descriptions, Divider, Flex, Grid, Tag, Typography } from 'antd'
 import {
@@ -9,6 +9,7 @@ import {
   DeleteOutlined,
   ShareAltOutlined,
 } from '@ant-design/icons'
+import { AppLink } from '../AppLink'
 import { ApiError, validId } from './api'
 import { useSession } from '../auth/session'
 import { SharePanel } from './SharePanel'
@@ -58,10 +59,17 @@ export function ProjectDetail({ library }: { library: Library }) {
 
   return (
     <>
-      <Link className="back-link" to={back} state={from?.state} replace>
-        <ArrowLeftOutlined aria-hidden="true" />
-        返回{titles[origin]}
-      </Link>
+      <AppLink
+        to={back}
+        state={from?.state}
+        replace
+        style={{ display: 'inline-block', marginBottom: 16 }}
+      >
+        <Flex component="span" align="center" gap={8}>
+          <ArrowLeftOutlined aria-hidden="true" />
+          返回{titles[origin]}
+        </Flex>
+      </AppLink>
       <Card>
         {error ? (
           <LoadError error={error} retry={refetch} />
@@ -69,15 +77,20 @@ export function ProjectDetail({ library }: { library: Library }) {
           <Loading />
         ) : (
           <>
-            <div className="detail-heading">
-              <Flex align="center" gap="small" className="project-title">
-                <Typography.Title level={4} style={{ margin: 0 }}>
+            <Flex align="center" justify="space-between" wrap gap="small">
+              <Flex align="center" gap="small" style={{ flex: '1 1 200px', minWidth: 0 }}>
+                <Typography.Title level={4} style={{ margin: 0, overflowWrap: 'anywhere' }}>
                   {data.name}
                 </Typography.Title>
                 {!owner && <Tag color="blue">{data.access === 'editor' ? '可编辑' : '只读'}</Tag>}
                 <StarButton id={id} library={library} />
               </Flex>
-              <div className="detail-actions">
+              <Flex
+                align="center"
+                wrap
+                gap="small"
+                style={{ width: mobile ? '100%' : undefined }}
+              >
                 <Button
                   aria-label="复制链接"
                   title="复制项目链接，仅已获授权的账号可打开"
@@ -112,8 +125,8 @@ export function ProjectDetail({ library }: { library: Library }) {
                     </Button>
                   </>
                 )}
-              </div>
-            </div>
+              </Flex>
+            </Flex>
             <Divider />
             <Descriptions
               layout={mobile ? 'horizontal' : 'vertical'}

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Button, Card, Flex, Tag, Typography } from 'antd'
+import { Button, Flex, Tag, Typography } from 'antd'
 import { useNavigate } from 'react-router'
 import { ExperimentOutlined, SafetyCertificateOutlined, UserOutlined } from '@ant-design/icons'
-import { AuthFrame, AuthLoading, AuthProblem } from '../src/auth/AuthFrame'
+import { AuthCard, AuthFrame, AuthLoading, AuthProblem } from '../src/auth/AuthFrame'
 import { Workspace } from '../src/auth/Workspace'
 
 const labels = { owner: '演示所有者', friend: '演示朋友' }
@@ -56,7 +56,7 @@ export default function DemoLogin() {
     return (
       <AuthFrame>
         <title>本地演示 · Lim Tools</title>
-        <Card className="auth-card">
+        <AuthCard>
           <Flex vertical gap="middle">
             <Flex align="center" justify="space-between" wrap gap="small">
               <Typography.Title level={4} style={{ margin: 0 }}>
@@ -93,7 +93,7 @@ export default function DemoLogin() {
               <small>本次演示的数据会在服务停止时清除。</small>
             </Typography.Text>
           </Flex>
-        </Card>
+        </AuthCard>
       </AuthFrame>
     )
   }

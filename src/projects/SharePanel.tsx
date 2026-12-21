@@ -8,9 +8,12 @@ import {
   Drawer,
   Empty,
   Flex,
+  Form,
   Input,
+  List,
   Modal,
   Select,
+  Space,
   Spin,
   Tag,
   Typography,
@@ -19,7 +22,6 @@ import { CopyOutlined, LinkOutlined, ReloadOutlined } from '@ant-design/icons'
 import { useSession } from '../auth/session'
 import type { Project, Share, ShareRole } from './api'
 import { ProjectTime } from './ProjectParts'
-import './sharing.css'
 
 const roles = [
   { value: 'viewer', label: '只读' },
@@ -47,12 +49,18 @@ function InviteLink({ token, share }: { token: string; share: Share }) {
       }
       description={
         <Flex vertical gap="small">
-          <div className="share-input share-link">
-            <Input aria-label="邀请链接" readOnly value={link} onFocus={event => event.target.select()} />
-            <Button icon={<CopyOutlined aria-hidden="true" />} onClick={copy}>
+          <Space.Compact block>
+            <Input
+              aria-label="邀请链接"
+              readOnly
+              value={link}
+              style={{ minWidth: 0 }}
+              onFocus={event => event.target.select()}
+            />
+            <Button icon={<CopyOutlined aria-hidden="true" />} onClick={copy} style={{ flexShrink: 0 }}>
               复制邀请链接
             </Button>
-          </div>
+          </Space.Compact>
           <Typography.Text type="secondary">
             关闭面板或生成新邀请后无法再次查看这条链接。请私下发送。
           </Typography.Text>
@@ -65,19 +73,19 @@ function InviteLink({ token, share }: { token: string; share: Share }) {
 function ShareStatus({ item, expired }: { item: Share; expired: boolean }) {
   if (item.userId)
     return (
-      <>
+      <Space size="small" wrap>
         <Tag color="green">已加入</Tag>
-        <span>{item.userId}</span>
-      </>
+        <Typography.Text type="secondary">{item.userId}</Typography.Text>
+      </Space>
     )
   if (expired) return <Tag>已过期</Tag>
   return (
-    <>
+    <Space size="small" wrap>
       <Tag color="blue">待领取</Tag>
-      <span>
+      <Typography.Text type="secondary">
         <ProjectTime value={item.expiresAt} /> 到期
-      </span>
-    </>
+      </Typography.Text>
+    </Space>
   )
 }
 
@@ -152,62 +160,73 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
       keyboard={!busy}
       mask={{ closable: !busy }}
     >
-      <div className="sharing">
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          {project.name}
-        </Typography.Title>
-        <Typography.Text type="secondary">
-          每条邀请有效期为 7 天，首位登录并接受邀请的朋友会获得权限，直到你主动移除。
-        </Typography.Text>
-        <label htmlFor="share-label">朋友备注</label>
-        <div className="share-input">
-          <Input
-            id="share-label"
-            placeholder="昵称，仅自己可见"
-            value={label}
-            disabled={busy}
-            status={validation ? 'error' : undefined}
-            onChange={event => {
-              setLabel(event.target.value)
-              setValidation('')
-              if (invite.error) invite.reset()
-            }}
-            onPressEnter={event => {
-              if (!event.nativeEvent.isComposing) createInvite()
-            }}
-          />
-          <Select<ShareRole>
-            aria-label="邀请权限"
-            options={roles}
-            value={role}
-            onChange={setRole}
-            disabled={busy}
-          />
-        </div>
-        {validation && (
-          <Typography.Text role="alert" type="danger">
-            {validation}
+      <Flex vertical gap="middle" style={{ overflowWrap: 'anywhere' }}>
+        <Flex vertical gap="small">
+          <Typography.Title level={4} style={{ margin: 0 }}>
+            {project.name}
+          </Typography.Title>
+          <Typography.Text type="secondary">
+            每条邀请有效期为 7 天，首位登录并接受邀请的朋友会获得权限，直到你主动移除。
           </Typography.Text>
-        )}
-        <Typography.Text type="secondary">
-          {role === 'viewer' ? '朋友可以查看这个项目。' : '朋友可以查看和重命名这个项目。'}
-        </Typography.Text>
-        <Button
-          icon={<LinkOutlined aria-hidden="true" />}
-          block
-          type="primary"
-          loading={invite.isPending}
-          disabled={edit.isPending || revoke.isPending}
-          onClick={createInvite}
-        >
-          生成邀请链接
-        </Button>
+        </Flex>
+        <Form layout="vertical" colon={false} onFinish={createInvite}>
+          <Form.Item
+            label="朋友备注"
+            htmlFor="share-label"
+            validateStatus={validation ? 'error' : undefined}
+            help={validation ? <span role="alert">{validation}</span> : undefined}
+            style={{ marginBottom: 8 }}
+          >
+            <Space.Compact block>
+              <Input
+                id="share-label"
+                placeholder="昵称，仅自己可见"
+                value={label}
+                disabled={busy}
+                onChange={event => {
+                  setLabel(event.target.value)
+                  setValidation('')
+                  if (invite.error) invite.reset()
+                }}
+                onPressEnter={event => {
+                  if (!event.nativeEvent.isComposing) {
+                    event.preventDefault()
+                    createInvite()
+                  }
+                }}
+              />
+              <Select<ShareRole>
+                aria-label="邀请权限"
+                options={roles}
+                value={role}
+                onChange={setRole}
+                disabled={busy}
+                style={{ width: 108 }}
+              />
+            </Space.Compact>
+          </Form.Item>
+          <Flex vertical gap="small">
+            <Typography.Text type="secondary">
+              {role === 'viewer' ? '朋友可以查看这个项目。' : '朋友可以查看和重命名这个项目。'}
+            </Typography.Text>
+            <Button
+              icon={<LinkOutlined aria-hidden="true" />}
+              block
+              type="primary"
+              htmlType="submit"
+              loading={invite.isPending}
+              disabled={edit.isPending || revoke.isPending}
+            >
+              生成邀请链接
+            </Button>
+          </Flex>
+        </Form>
         {invite.error && <Alert type="error" title={invite.error.message} showIcon />}
         {latest && active && !active.userId && !expired(active) && (
           <InviteLink token={latest.token} share={active} />
         )}
 
-        <Divider style={{ marginBlock: 4 }} />
+        <Divider style={{ margin: 0 }} />
         <Flex align="center" justify="space-between">
           <Typography.Title level={5} style={{ margin: 0 }}>
             朋友与邀请
@@ -227,25 +246,25 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
         ) : !list.data.items.length ? (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="尚未邀请朋友" />
         ) : (
-          <ul className="share-list">
-            {list.data.items.map(item => (
-              <li key={item.id}>
-                <div>
-                  <strong>{item.label}</strong>
-                  <Typography.Text type="secondary" className="share-status">
-                    <ShareStatus item={item} expired={expired(item)} />
-                  </Typography.Text>
-                </div>
-                <div className="share-buttons">
+          <List
+            size="small"
+            dataSource={list.data.items}
+            rowKey="id"
+            renderItem={item => (
+              <List.Item
+                actions={[
                   <Select<ShareRole>
+                    key="role"
                     size="small"
+                    style={{ width: 88 }}
                     aria-label={'修改权限：' + item.label}
                     value={item.role}
                     options={roles}
                     onChange={role => edit.mutate({ item, role })}
                     disabled={busy || expired(item)}
-                  />
+                  />,
                   <Button
+                    key="revoke"
                     size="small"
                     type="text"
                     danger
@@ -256,13 +275,18 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
                     }}
                   >
                     {item.userId ? '移除' : '撤销'}
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
+                  </Button>,
+                ]}
+              >
+                <List.Item.Meta
+                  title={<Typography.Text strong>{item.label}</Typography.Text>}
+                  description={<ShareStatus item={item} expired={expired(item)} />}
+                />
+              </List.Item>
+            )}
+          />
         )}
-      </div>
+      </Flex>
       {removing && (
         <Modal
           open
@@ -278,12 +302,14 @@ export function SharePanel({ project, close }: { project: Project; close: () => 
             if (!revoke.isPending) setRemoving(undefined)
           }}
         >
-          <p className="share-confirm">
-            {removing.userId
-              ? '「' + removing.label + '」将无法继续访问这个项目。'
-              : '「' + removing.label + '」的邀请链接会立即失效。如果已经领取，访问权限也会一并移除。'}
-          </p>
-          {revoke.error && <Alert type="error" title={revoke.error.message} showIcon />}
+          <Flex vertical gap="small">
+            <Typography.Paragraph style={{ marginBottom: 0 }}>
+              {removing.userId
+                ? '「' + removing.label + '」将无法继续访问这个项目。'
+                : '「' + removing.label + '」的邀请链接会立即失效。如果已经领取，访问权限也会一并移除。'}
+            </Typography.Paragraph>
+            {revoke.error && <Alert type="error" title={revoke.error.message} showIcon />}
+          </Flex>
         </Modal>
       )}
     </Drawer>

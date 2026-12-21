@@ -1,5 +1,4 @@
-import { Link } from 'react-router'
-import { Button, Card, Dropdown, Empty, Select, Space, Table, Typography } from 'antd'
+import { Button, Card, Dropdown, Empty, Flex, List, Select, Space, Table, Typography } from 'antd'
 import {
   DeleteOutlined,
   EditOutlined,
@@ -7,6 +6,7 @@ import {
   LeftOutlined,
   RightOutlined,
 } from '@ant-design/icons'
+import { AppLink } from '../AppLink'
 import type { Project } from './api'
 import type { Library } from './library'
 import type { Operation } from './ProjectDialog'
@@ -26,9 +26,9 @@ function Results({ items, library, page, edit }: Props) {
   const { from } = page
   function projectName(project: Project) {
     return (
-      <Link className="project-name" to={'/projects/' + project.id} state={{ from }} title={project.name}>
+      <AppLink to={'/projects/' + project.id} state={{ from }} title={project.name}>
         {project.name}
-      </Link>
+      </AppLink>
     )
   }
 
@@ -71,20 +71,30 @@ function Results({ items, library, page, edit }: Props) {
 
   if (library.view === 'grid') {
     return (
-      <div className="project-grid">
-        {items.map(project => (
-          <Card key={project.id} size="small" title={projectName(project)} extra={actions(project)}>
-            <Space vertical size={4}>
-              <Typography.Text type="secondary">
-                #{project.id} · v{project.version}
-              </Typography.Text>
-              <span>
-                更新于 <ProjectTime value={project.updatedAt} />
-              </span>
-            </Space>
-          </Card>
-        ))}
-      </div>
+      <List
+        grid={{ gutter: [16, 16], xs: 1, sm: 2, md: 2, lg: 3, xl: 3, xxl: 4 }}
+        dataSource={items}
+        rowKey="id"
+        renderItem={project => (
+          <List.Item>
+            <Card
+              size="small"
+              title={projectName(project)}
+              extra={actions(project)}
+              style={{ height: '100%' }}
+            >
+              <Space orientation="vertical" size={4}>
+                <Typography.Text type="secondary">
+                  #{project.id} · v{project.version}
+                </Typography.Text>
+                <Typography.Text>
+                  更新于 <ProjectTime value={project.updatedAt} />
+                </Typography.Text>
+              </Space>
+            </Card>
+          </List.Item>
+        )}
+      />
     )
   }
 
@@ -95,7 +105,7 @@ function Results({ items, library, page, edit }: Props) {
       dataSource={items}
       pagination={false}
       columns={[
-        { title: '项目名称', key: 'name', render: (_, project) => projectName(project) },
+        { title: '项目名称', key: 'name', ellipsis: true, render: (_, project) => projectName(project) },
         { title: '项目 ID', dataIndex: 'id', width: 96, responsive: ['lg'], render: id => '#' + id },
         {
           title: '版本',
@@ -142,8 +152,8 @@ export default function ProjectResults(props: Props) {
           <Button onClick={props.clearSearch}>清空搜索</Button>
         </Empty>
       )}
-      <footer className="pagination">
-        <Typography.Text type="secondary" aria-live="polite">
+      <Flex align="center" wrap gap="small" style={{ marginTop: 16 }}>
+        <Typography.Text type="secondary" aria-live="polite" style={{ marginInlineEnd: 'auto' }}>
           {props.filtering ? `本页匹配 ${items.length} 项` : `本页 ${items.length} 项`}
         </Typography.Text>
         {page.from.collection === 'projects' && (
@@ -160,7 +170,7 @@ export default function ProjectResults(props: Props) {
           disabled={!page.hasPrevious}
           onClick={() => page.previous()}
         >
-          <span className="pager-label">{previousLabel}</span>
+          {previousLabel}
         </Button>
         <Button
           aria-label="下一页"
@@ -169,9 +179,9 @@ export default function ProjectResults(props: Props) {
           disabled={!page.hasNext}
           onClick={page.next}
         >
-          <span className="pager-label">下一页</span>
+          下一页
         </Button>
-      </footer>
+      </Flex>
     </>
   )
 }

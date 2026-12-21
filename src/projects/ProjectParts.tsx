@@ -1,4 +1,4 @@
-import { Button, Result, Spin, Tooltip, Typography, theme } from 'antd'
+import { Button, Flex, Result, Spin, Tooltip, Typography, theme } from 'antd'
 import { StarFilled, StarOutlined } from '@ant-design/icons'
 import { ApiError } from './api'
 import { useSession } from '../auth/session'
@@ -27,7 +27,7 @@ export function ProjectTime({ value }: { value: string }) {
   const pad = (n: number) => n.toString().padStart(2, '0')
   const text = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
   return (
-    <time dateTime={value} title={date.toLocaleString('zh-CN')}>
+    <time dateTime={value} title={date.toLocaleString('zh-CN')} style={{ fontVariantNumeric: 'tabular-nums' }}>
       {text}
     </time>
   )
@@ -35,9 +35,15 @@ export function ProjectTime({ value }: { value: string }) {
 
 export function Loading() {
   return (
-    <div className="project-placeholder" role="status" aria-label="加载项目">
+    <Flex
+      align="center"
+      justify="center"
+      role="status"
+      aria-label="加载项目"
+      style={{ minHeight: 300, padding: '24px 0' }}
+    >
       <Spin />
-    </div>
+    </Flex>
   )
 }
 
