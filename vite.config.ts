@@ -1,5 +1,7 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
+
+const { REACT_DEMO_API_TARGET } = loadEnv('development', import.meta.dirname, 'REACT_DEMO_API_TARGET')
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -15,7 +17,7 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': process.env.REACT_DEMO_API_TARGET || 'http://127.0.0.1:8080',
+      '/api': REACT_DEMO_API_TARGET || 'http://127.0.0.1:8080',
     },
   },
 })
