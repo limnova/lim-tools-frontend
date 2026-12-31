@@ -3,10 +3,15 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '../auth/session'
 import { ApiError, validId, type Api, type ProjectPage } from './api'
-import { type Collection, type Library } from './library'
+import type { Library } from './library'
+import { queryKeys } from './queryKeys'
+import type { Collection } from './routes'
+
+const DEFAULT_PAGE_LIMIT = 10
+const ALLOWED_LIMITS = [10, 20, 50] as const
 
 // Local collections store IDs only. Fetch one visible page and drop confirmed deletions.
-async function loadSaved(api: Api, ids: number[], signal: AbortSignal) {
+async function loadSavedProjects(api: Api, ids: number[], signal: AbortSignal) {
   const items = await Promise.all(
     ids.map(async id => {
       try {
@@ -23,52 +28,79 @@ async function loadSaved(api: Api, ids: number[], signal: AbortSignal) {
   }
 }
 
+function parseLimit(raw: string | null): number {
+  const value = Number(raw)
+  return (ALLOWED_LIMITS as readonly number[]).includes(value) ? value : DEFAULT_PAGE_LIMIT
+}
+
+function parseCursor(raw: string | null): number {
+  const value = Number(raw)
+  return validId(value) ? value : 0
+}
+
+function parsePageNumber(raw: string | null, totalItems: number, pageSize: number): number {
+  const maxPage = Math.ceil(totalItems / pageSize) || 1
+  const requested = Math.floor(Number(raw)) || 1
+  return Math.min(Math.max(1, requested), maxPage)
+}
+
 export function useProjectPage(collection: Collection, library: Library) {
   const { api, owner } = useSession()
   const [params] = useSearchParams()
   const { state, search } = useLocation()
   const navigate = useNavigate()
-  const all = collection === 'projects'
-  const limitParam = Number(params.get('limit'))
-  const limit = all && [20, 50].includes(limitParam) ? limitParam : 10
-  const afterParam = Number(params.get('after'))
-  const after = all && validId(afterParam) ? afterParam : 0
+
+  const isCursorCollection = collection === 'projects'
+  const limit = isCursorCollection ? parseLimit(params.get('limit')) : DEFAULT_PAGE_LIMIT
+  const after = isCursorCollection ? parseCursor(params.get('after')) : 0
   // The API returns the next cursor only. Keep the way back with this history entry.
   const cursors: number[] = state?.cursors ?? []
-  const ids = all ? [] : library[collection]
-  const page = Math.min(
-    Math.max(1, Math.floor(Number(params.get('page'))) || 1),
-    Math.ceil(ids.length / limit) || 1,
-  )
-  const visible = ids.slice((page - 1) * limit, page * limit)
+
+  const savedIds = isCursorCollection ? [] : library[collection]
+  const pageNumber = parsePageNumber(params.get('page'), savedIds.length, limit)
+  const visibleIds = savedIds.slice((pageNumber - 1) * limit, pageNumber * limit)
 
   const query = useQuery<ProjectPage & { missing?: number[] }>({
-    queryKey: all ? ['lists', collection, limit, after] : ['lists', collection, visible],
-    queryFn: ({ signal }) => (all ? api.listProjects(after, limit, signal) : loadSaved(api, visible, signal)),
+    queryKey: isCursorCollection
+      ? queryKeys.projectList(limit, after)
+      : queryKeys.savedList(collection, visibleIds),
+    queryFn: ({ signal }) =>
+      isCursorCollection
+        ? api.listProjects(after, limit, signal)
+        : loadSavedProjects(api, visibleIds, signal),
     gcTime: owner ? undefined : 0,
   })
 
-  function go(cursor: number, trail: number[], size = limit, replace = false) {
-    const next = new URLSearchParams()
-    if (size !== 10) next.set('limit', String(size))
-    if (cursor) next.set('after', String(cursor))
-    navigate({ search: next.toString() }, { state: { cursors: trail }, replace })
+  function navigateCursor(cursor: number, trail: number[], size = limit, replace = false) {
+    const nextParams = new URLSearchParams()
+    if (size !== DEFAULT_PAGE_LIMIT) nextParams.set('limit', String(size))
+    if (cursor) nextParams.set('after', String(cursor))
+    navigate({ search: nextParams.toString() }, { state: { cursors: trail }, replace })
   }
 
   function previous(replace = false) {
-    if (all) go(cursors.at(-1) ?? 0, cursors.slice(0, -1), limit, replace)
-    else navigate({ search: page > 2 ? '?page=' + (page - 1) : '' })
+    if (isCursorCollection) {
+      navigateCursor(cursors.at(-1) ?? 0, cursors.slice(0, -1), limit, replace)
+      return
+    }
+    navigate({ search: pageNumber > 2 ? '?page=' + (pageNumber - 1) : '' })
   }
 
   function next() {
-    if (!all) navigate({ search: '?page=' + (page + 1) })
-    else if (query.data?.nextAfter) go(query.data.nextAfter, [...cursors, after])
+    if (!isCursorCollection) {
+      navigate({ search: '?page=' + (pageNumber + 1) })
+      return
+    }
+    if (query.data?.nextAfter) {
+      navigateCursor(query.data.nextAfter, [...cursors, after])
+    }
   }
 
   const reconcile = useEffectEvent(() => {
     if (query.data?.missing?.length) library.forget(query.data.missing)
     if (after && query.data?.items.length === 0) previous(true)
   })
+
   useEffect(() => {
     if (!query.isFetching && !query.error) reconcile()
   }, [query.data, query.isFetching, query.error, after])
@@ -84,8 +116,8 @@ export function useProjectPage(collection: Collection, library: Library) {
     limit,
     previous,
     next,
-    changeLimit: (size: number) => go(0, [], size),
-    hasPrevious: all ? after > 0 : page > 1,
-    hasNext: all ? !!query.data?.nextAfter : page * limit < ids.length,
+    changeLimit: (size: number) => navigateCursor(0, [], size),
+    hasPrevious: isCursorCollection ? after > 0 : pageNumber > 1,
+    hasNext: isCursorCollection ? Boolean(query.data?.nextAfter) : pageNumber * limit < savedIds.length,
   }
 }

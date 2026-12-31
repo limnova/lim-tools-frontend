@@ -3,6 +3,7 @@ import { App as AntApp } from 'antd'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import App from '../App'
 import { createApi } from '../projects/api'
+import { queryKeys } from '../projects/queryKeys'
 import { AuthLoading, AuthProblem } from './AuthFrame'
 import { SessionContext } from './session'
 
@@ -29,7 +30,7 @@ export function Workspace({ userId, name, getToken, signOut }: Props) {
   const api = useMemo(() => createApi(getToken, () => setExpired(true)), [getToken])
   const account = useQuery(
     {
-      queryKey: ['me'],
+      queryKey: queryKeys.me(),
       queryFn: ({ signal }) => api.me(signal),
       enabled: !expired,
     },

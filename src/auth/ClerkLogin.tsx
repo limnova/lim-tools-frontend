@@ -1,33 +1,25 @@
 import { ClerkFailed, ClerkLoaded, ClerkLoading, ClerkProvider, SignIn, useAuth, useUser } from '@clerk/react'
 import { zhCN } from '@clerk/localizations/zh-CN'
+import { isAllowedRedirect, routes } from '../projects/routes'
 import { AuthFrame, AuthLoading, AuthProblem } from './AuthFrame'
 import { Workspace } from './Workspace'
 
-const ALLOWED_REDIRECT = /^\/(join|projects(\/\d+)?|starred|recent)$/
-
 function signInRedirect(pathname: string) {
-  if (ALLOWED_REDIRECT.test(pathname)) return pathname
-  return '/'
+  return isAllowedRedirect(pathname) ? pathname : '/'
 }
 
 function signOutRedirect(pathname: string) {
-  if (pathname === '/join') return '/join'
-  return '/'
+  return pathname === routes.join() ? routes.join() : '/'
 }
 
 function accountName(user: ReturnType<typeof useUser>['user'], userId: string | null | undefined) {
-  if (!user) return userId ?? ''
-  if (user.fullName) return user.fullName
-  const email = user.primaryEmailAddress?.emailAddress
-  if (email) return email
-  if (user.username) return user.username
-  return userId ?? ''
+  return user?.fullName || user?.primaryEmailAddress?.emailAddress || user?.username || userId || ''
 }
 
 function ClerkSession() {
   const { isLoaded, isSignedIn, userId, sessionId, getToken, signOut } = useAuth()
   const { user } = useUser()
-  const joining = location.pathname === '/join'
+  const joining = location.pathname === routes.join()
   if (!isLoaded) return <AuthLoading />
   if (!isSignedIn) {
     const redirect = signInRedirect(location.pathname)

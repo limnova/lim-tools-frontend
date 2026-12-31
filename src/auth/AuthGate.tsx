@@ -1,23 +1,17 @@
-import { Component, lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense } from 'react'
+import { ErrorBoundary } from '../components/ErrorBoundary'
 import { AuthLoading, AuthProblem } from './AuthFrame'
 
 const Login = lazy(() => import('./ClerkLogin'))
 
-export default class AuthGate extends Component {
-  state = { failed: false }
-
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-
-  render(): ReactNode {
-    if (this.state.failed) {
-      return <AuthProblem title="页面加载失败" detail="请检查网络和登录配置后重试。" />
-    }
-    return (
+export default function AuthGate() {
+  return (
+    <ErrorBoundary
+      fallback={() => <AuthProblem title="页面加载失败" detail="请检查网络和登录配置后重试。" />}
+    >
       <Suspense fallback={<AuthLoading />}>
         <Login />
       </Suspense>
-    )
-  }
+    </ErrorBoundary>
+  )
 }
