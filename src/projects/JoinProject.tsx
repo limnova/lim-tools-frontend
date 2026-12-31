@@ -6,7 +6,9 @@ import { AuthCard, AuthFrame } from '../auth/AuthFrame'
 import { clearInvitation, pendingInvitation } from '../auth/invitation'
 import { useSession } from '../auth/session'
 import { ApiError } from './api'
+import { queryKeys } from './queryKeys'
 import { ROLE_COPY } from './roles'
+import { routes } from './routes'
 
 export function JoinProject() {
   const { owner, name, api, signOut } = useSession()
@@ -20,28 +22,27 @@ export function JoinProject() {
   }
 
   const preview = useQuery({
-    queryKey: ['invitation-preview'],
+    queryKey: queryKeys.invitationPreview(token),
     queryFn: ({ signal }) => api.preview(token, signal),
-    enabled: !owner && !!token,
+    enabled: !owner && Boolean(token),
     gcTime: 0,
   })
+
   const accept = useMutation({
     mutationFn: () => api.accept(token),
     onSuccess({ projectId }) {
-      client.invalidateQueries({ queryKey: ['lists'] })
-      leave('/projects/' + projectId)
+      client.invalidateQueries({ queryKey: queryKeys.lists() })
+      leave(routes.project(projectId))
     },
   })
 
   const error = accept.error || preview.error
-  const unavailable = error instanceof ApiError && [409, 410].includes(error.status)
-  const canAccept = !owner && !!token && !preview.error && !!preview.data && !unavailable
+  const unavailable = error instanceof ApiError && error.invitationUnavailable
+  const canAccept = !owner && Boolean(token) && !preview.error && Boolean(preview.data) && !unavailable
 
   let body: ReactNode = null
   if (!token) {
-    body = (
-      <Typography.Paragraph>缺少邀请信息，请重新打开完整的邀请链接。</Typography.Paragraph>
-    )
+    body = <Typography.Paragraph>缺少邀请信息，请重新打开完整的邀请链接。</Typography.Paragraph>
   } else if (owner) {
     body = (
       <Typography.Paragraph>
@@ -79,7 +80,7 @@ export function JoinProject() {
               接受邀请
             </Button>
           )}
-          <Button disabled={accept.isPending} onClick={() => leave('/projects')}>
+          <Button disabled={accept.isPending} onClick={() => leave(routes.projects())}>
             返回项目管理
           </Button>
           {token && (

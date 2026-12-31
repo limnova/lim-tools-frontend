@@ -5,39 +5,35 @@ import { App, Button, Card, Descriptions, Divider, Flex, Grid, Tag, Typography }
 import {
   ArrowLeftOutlined,
   CopyOutlined,
-  EditOutlined,
   DeleteOutlined,
+  EditOutlined,
   ShareAltOutlined,
 } from '@ant-design/icons'
 import { AppLink } from '../AppLink'
-import { ApiError, validId } from './api'
 import { useSession } from '../auth/session'
-import { SharePanel } from './SharePanel'
-import { accessLabel } from './roles'
-import { titles, type Collection, type Library } from './library'
-import { LoadError, Loading, ProjectTime, StarButton } from './ProjectParts'
+import { ApiError, validId } from './api'
+import type { Library } from './library'
 import { ProjectDialog, type Operation } from './ProjectDialog'
+import { LoadError, Loading, ProjectTime, StarButton } from './ProjectParts'
+import { queryKeys } from './queryKeys'
+import { accessLabel } from './roles'
+import {
+  COLLECTION_TITLES,
+  parseProjectId,
+  projectAbsoluteUrl,
+  routes,
+  type Collection,
+} from './routes'
+import { SharePanel } from './SharePanel'
 
 const COPY_MESSAGES = {
   success: '项目链接已复制',
   failure: '复制失败，请从地址栏复制项目链接',
 } as const
 
-function parseProjectId(param: string) {
-  if (!/^[1-9]\d*$/.test(param)) return 0
-  const id = Number(param)
-  if (!validId(id)) return 0
-  return id
-}
-
 function resolveOrigin(from: { collection?: string } | undefined): Collection {
   if (from?.collection === 'recent' || from?.collection === 'starred') return from.collection
   return 'projects'
-}
-
-function descriptionsLayout(mobile: boolean): 'horizontal' | 'vertical' {
-  if (mobile) return 'horizontal'
-  return 'vertical'
 }
 
 export function ProjectDetail({ library }: { library: Library }) {
@@ -49,8 +45,9 @@ export function ProjectDetail({ library }: { library: Library }) {
   const mobile = Grid.useBreakpoint().sm === false
   const [operation, setOperation] = useState<Operation>()
   const [sharing, setSharing] = useState(false)
+
   const { data, error, isPending, refetch } = useQuery({
-    queryKey: ['project', id],
+    queryKey: queryKeys.project(id),
     queryFn: ({ signal }) => api.getProject(id, signal),
     gcTime: owner ? undefined : 0,
     enabled: validId(id),
@@ -60,18 +57,20 @@ export function ProjectDetail({ library }: { library: Library }) {
     if (error instanceof ApiError && error.missing) library.forget([id])
     else if (data && !error) library.visit(id)
   })
+
   useEffect(() => {
     recordVisit()
   }, [id, data, error])
 
-  if (!validId(id)) return <Navigate replace to="/projects" />
+  if (!validId(id)) return <Navigate replace to={routes.projects()} />
+
   const from = state?.from
   const origin = resolveOrigin(from)
-  const back = '/' + origin + (from?.search ?? '')
+  const backUrl = routes.collection(origin) + (from?.search ?? '')
 
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(window.location.origin + '/projects/' + id)
+      await navigator.clipboard.writeText(projectAbsoluteUrl(id))
       message.success(COPY_MESSAGES.success)
     } catch {
       message.warning(COPY_MESSAGES.failure)
@@ -131,7 +130,7 @@ export function ProjectDetail({ library }: { library: Library }) {
         </Flex>
         <Divider />
         <Descriptions
-          layout={descriptionsLayout(mobile)}
+          layout={mobile ? 'horizontal' : 'vertical'}
           colon={false}
           size="small"
           column={{ xs: 1, sm: 2, md: 2, lg: 4 }}
@@ -149,10 +148,10 @@ export function ProjectDetail({ library }: { library: Library }) {
   return (
     <>
       <Flex vertical gap="small">
-        <AppLink to={back} state={from?.state} replace>
+        <AppLink to={backUrl} state={from?.state} replace>
           <Flex component="span" align="center" gap={8}>
             <ArrowLeftOutlined aria-hidden="true" />
-            返回{titles[origin]}
+            返回{COLLECTION_TITLES[origin]}
           </Flex>
         </AppLink>
         <Card>{content}</Card>
@@ -170,7 +169,7 @@ export function ProjectDetail({ library }: { library: Library }) {
             setOperation(undefined)
             if (operation.kind === 'delete') {
               library.forget([id])
-              navigate(back, { state: from?.state, replace: true })
+              navigate(backUrl, { state: from?.state, replace: true })
             }
           }}
         />

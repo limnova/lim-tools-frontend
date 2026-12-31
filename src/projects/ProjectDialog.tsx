@@ -4,10 +4,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '../auth/session'
 import { ApiError, type Project } from './api'
 import { formItemFeedback } from './formFeedback'
+import { queryKeys } from './queryKeys'
+import { MAX_PROJECT_NAME_LENGTH, runeLength, validateProjectName } from './validation'
 
 export type Operation = { kind: 'create' } | { kind: 'rename' | 'delete'; project: Project }
 
-interface Props {
+interface ProjectDialogProps {
   operation: Operation
   close: () => void
   saved: (project: Project) => void
@@ -26,38 +28,20 @@ const DIALOG_COPY: Record<Operation['kind'], DialogCopy> = {
   delete: { title: '删除项目', submit: '确认删除', success: '项目已删除' },
 }
 
-const VALIDATION_MESSAGES = {
-  empty: '请输入项目名称',
-  tooLong: '项目名称最多 100 个字符',
-  nullChar: '名称中不能包含空字符',
-  unchanged: '请输入不同的项目名称',
-} as const
-
-function initialProjectName(operation: Operation) {
-  if (operation.kind === 'rename') return operation.project.name
-  return ''
+function initialProjectName(operation: Operation): string {
+  return operation.kind === 'rename' ? operation.project.name : ''
 }
 
-function isStaleError(error: unknown) {
+function isStaleError(error: unknown): boolean {
   return error instanceof ApiError && (error.conflict || error.missing || error.status === 403)
 }
 
-function confirmText(stale: boolean, submitLabel: string) {
-  if (stale) return '重新加载'
-  return submitLabel
-}
-
-function alertType(stale: boolean): 'warning' | 'error' {
-  if (stale) return 'warning'
-  return 'error'
-}
-
-function errorDescription(error: unknown, stale: boolean) {
+function errorDescription(error: unknown, stale: boolean): string | undefined {
   if (stale || !(error instanceof ApiError) || !error.requestId) return undefined
   return '请求 ID：' + error.requestId
 }
 
-export function ProjectDialog({ operation, close, saved, reload }: Props) {
+export function ProjectDialog({ operation, close, saved, reload }: ProjectDialogProps) {
   const { api } = useSession()
   const { message } = App.useApp()
   const client = useQueryClient()
@@ -66,6 +50,7 @@ export function ProjectDialog({ operation, close, saved, reload }: Props) {
   const [validation, setValidation] = useState('')
   const copy = DIALOG_COPY[kind]
   const deleting = kind === 'delete'
+
   const { mutate, isPending, error, reset } = useMutation({
     mutationFn: async () => {
       if (operation.kind === 'create') return api.createProject(name.trim())
@@ -74,31 +59,28 @@ export function ProjectDialog({ operation, close, saved, reload }: Props) {
       return operation.project
     },
     onSuccess(project) {
-      if (kind !== 'delete') client.setQueryData(['project', project.id], project)
-      client.invalidateQueries({ queryKey: ['lists'] })
+      if (kind !== 'delete') client.setQueryData(queryKeys.project(project.id), project)
+      client.invalidateQueries({ queryKey: queryKeys.lists() })
       message.success(copy.success)
       saved(project)
     },
   })
 
   const stale = isStaleError(error)
-  const okText = confirmText(stale, copy.submit)
+  const okText = stale ? '重新加载' : copy.submit
+
   function submit() {
     if (isPending || stale) return
     if (!deleting) {
-      const trimmed = name.trim()
-      if (!trimmed) return setValidation(VALIDATION_MESSAGES.empty)
-      if (Array.from(trimmed).length > 100) return setValidation(VALIDATION_MESSAGES.tooLong)
-      if (name.includes('\0')) return setValidation(VALIDATION_MESSAGES.nullChar)
-      if (operation.kind === 'rename' && trimmed === operation.project.name) {
-        return setValidation(VALIDATION_MESSAGES.unchanged)
+      const previousName = operation.kind === 'rename' ? operation.project.name : undefined
+      const problem = validateProjectName(name, previousName)
+      if (problem) {
+        setValidation(problem)
+        return
       }
     }
     mutate()
   }
-
-  let okAction = submit
-  if (stale) okAction = reload
 
   let content: ReactNode
   if (deleting) {
@@ -120,7 +102,7 @@ export function ProjectDialog({ operation, close, saved, reload }: Props) {
         <Form.Item
           label="项目名称"
           htmlFor="project-name"
-          {...formItemFeedback(validation, !!error)}
+          {...formItemFeedback(validation, Boolean(error))}
         >
           <Input
             id="project-name"
@@ -128,8 +110,8 @@ export function ProjectDialog({ operation, close, saved, reload }: Props) {
             placeholder="请输入项目名称"
             value={name}
             disabled={isPending || stale}
-            count={{ max: 100, show: true, strategy: text => Array.from(text).length }}
-            aria-invalid={!!validation || !!error}
+            count={{ max: MAX_PROJECT_NAME_LENGTH, show: true, strategy: runeLength }}
+            aria-invalid={Boolean(validation || error)}
             onPressEnter={event => {
               if (!event.nativeEvent.isComposing) {
                 event.preventDefault()
@@ -158,7 +140,7 @@ export function ProjectDialog({ operation, close, saved, reload }: Props) {
       mask={{ closable: false }}
       keyboard={!isPending}
       cancelButtonProps={{ disabled: isPending }}
-      onOk={okAction}
+      onOk={stale ? reload : submit}
       okText={okText}
       okButtonProps={{ danger: deleting && !stale, 'aria-label': okText, 'aria-busy': isPending }}
       confirmLoading={isPending}
@@ -168,7 +150,7 @@ export function ProjectDialog({ operation, close, saved, reload }: Props) {
         {content}
         {error && (
           <Alert
-            type={alertType(stale)}
+            type={stale ? 'warning' : 'error'}
             showIcon
             title={error.message}
             description={errorDescription(error, stale)}

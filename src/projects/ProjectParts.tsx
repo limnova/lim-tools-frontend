@@ -1,22 +1,12 @@
 import { Button, Flex, Result, Spin, Tooltip, Typography } from 'antd'
 import { StarFilled, StarOutlined } from '@ant-design/icons'
-import { ApiError } from './api'
 import { useSession } from '../auth/session'
+import { ApiError } from './api'
 import type { Library } from './library'
-
-function starLabel(starred: boolean) {
-  if (starred) return '取消星标'
-  return '添加星标'
-}
-
-function starIcon(starred: boolean) {
-  if (starred) return <StarFilled />
-  return <StarOutlined />
-}
 
 export function StarButton({ id, library }: { id: number; library: Library }) {
   const starred = library.starred.includes(id)
-  const label = starLabel(starred)
+  const label = starred ? '取消星标' : '添加星标'
   return (
     <Tooltip title={label}>
       <Button
@@ -25,19 +15,25 @@ export function StarButton({ id, library }: { id: number; library: Library }) {
         aria-label={label}
         aria-pressed={starred}
         onClick={() => library.toggleStar(id)}
-        icon={starIcon(starred)}
+        icon={starred ? <StarFilled /> : <StarOutlined />}
       />
     </Tooltip>
   )
 }
 
+function formatLocalTimestamp(date: Date): string {
+  const pad = (n: number) => n.toString().padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 export function ProjectTime({ value }: { value: string }) {
   const date = new Date(value)
-  const pad = (n: number) => n.toString().padStart(2, '0')
-  const text = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  if (Number.isNaN(date.getTime())) {
+    return <span>-</span>
+  }
   return (
     <time dateTime={value} title={date.toLocaleString('zh-CN')}>
-      {text}
+      {formatLocalTimestamp(date)}
     </time>
   )
 }
@@ -50,19 +46,16 @@ export function Loading() {
   )
 }
 
-function missingProjectText(owner: boolean) {
-  if (owner) return '项目不存在或已被删除'
-  return '项目不存在或你已没有访问权限'
-}
-
 export function LoadError({ error, retry }: { error: Error; retry: () => void }) {
   const { owner } = useSession()
   const missing = error instanceof ApiError && error.missing
-  const unavailable = missingProjectText(owner)
   if (missing) {
     return (
       <div role="alert">
-        <Result status="warning" title={unavailable} />
+        <Result
+          status="warning"
+          title={owner ? '项目不存在或已被删除' : '项目不存在或你已没有访问权限'}
+        />
       </div>
     )
   }

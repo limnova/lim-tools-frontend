@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { Button, Card, Col, Empty, Flex, Input, Row, Segmented, Tooltip, Typography } from 'antd'
+import { Button, Card, Col, Empty, Flex, Input, Result, Row, Segmented, Tooltip, Typography } from 'antd'
 import {
   AppstoreOutlined,
   PlusOutlined,
@@ -9,11 +9,13 @@ import {
   UnorderedListOutlined,
 } from '@ant-design/icons'
 import { AppLink } from '../AppLink'
-import { titles, type Collection, type Library } from './library'
+import { useSession } from '../auth/session'
+import { ErrorBoundary } from '../components/ErrorBoundary'
+import type { Library } from './library'
 import { ProjectDialog, type Operation } from './ProjectDialog'
 import { LoadError, Loading } from './ProjectParts'
+import { COLLECTION_TITLES, routes, type Collection } from './routes'
 import { useProjectPage } from './useProjectPage'
-import { useSession } from '../auth/session'
 
 const ProjectResults = lazy(() => import('./ProjectResults'))
 
@@ -51,11 +53,12 @@ const VIEW_OPTIONS = [
   },
 ]
 
-function EmptyList({ collection, create }: { collection: Collection; create: () => void }) {
+function EmptyList({ collection, onCreate }: { collection: Collection; onCreate: () => void }) {
   const { owner } = useSession()
   const empty = emptyCopy(collection, owner)
-  const all = collection === 'projects'
-  const canCreate = all && owner
+  const isAllProjects = collection === 'projects'
+  const canCreate = isAllProjects && owner
+
   return (
     <Flex align="center" justify="center">
       <Empty
@@ -67,36 +70,36 @@ function EmptyList({ collection, create }: { collection: Collection; create: () 
         }
       >
         {canCreate && (
-          <Button type="primary" icon={<PlusOutlined aria-hidden="true" />} onClick={create}>
+          <Button type="primary" icon={<PlusOutlined aria-hidden="true" />} onClick={onCreate}>
             新建项目
           </Button>
         )}
-        {!all && <AppLink to="/projects">前往项目管理</AppLink>}
+        {!isAllProjects && <AppLink to={routes.projects()}>前往项目管理</AppLink>}
       </Empty>
     </Flex>
   )
 }
 
-interface Props {
+interface ProjectListProps {
   collection: Collection
   library: Library
 }
 
-export function ProjectList({ collection, library }: Props) {
+export function ProjectList({ collection, library }: ProjectListProps) {
   const { owner } = useSession()
   const page = useProjectPage(collection, library)
   const navigate = useNavigate()
   const [operation, setOperation] = useState<Operation>()
   const [search, setSearch] = useState('')
-  const query = search.trim().toLowerCase()
-  const all = collection === 'projects'
-  const canCreate = all && owner
-  const items = page.data?.items ?? []
-  const results = items.filter(p => p.name.toLowerCase().includes(query) || ('#' + p.id).includes(query))
 
-  function create() {
-    setOperation({ kind: 'create' })
-  }
+  const query = search.trim().toLowerCase()
+  const canCreate = collection === 'projects' && owner
+  const items = page.data?.items ?? []
+  const results = items.filter(
+    project => project.name.toLowerCase().includes(query) || ('#' + project.id).includes(query),
+  )
+
+  const openCreateDialog = () => setOperation({ kind: 'create' })
 
   let body: ReactNode
   if (page.error) {
@@ -104,7 +107,7 @@ export function ProjectList({ collection, library }: Props) {
   } else if (page.isPending) {
     body = <Loading />
   } else if (!items.length) {
-    body = <EmptyList collection={collection} create={create} />
+    body = <EmptyList collection={collection} onCreate={openCreateDialog} />
   } else {
     body = (
       <Flex vertical gap="middle">
@@ -140,7 +143,7 @@ export function ProjectList({ collection, library }: Props) {
                 <Button
                   type="primary"
                   icon={<PlusOutlined aria-hidden="true" />}
-                  onClick={create}
+                  onClick={openCreateDialog}
                 >
                   新建项目
                 </Button>
@@ -148,23 +151,34 @@ export function ProjectList({ collection, library }: Props) {
             </Flex>
           </Col>
         </Row>
-        <Suspense fallback={<Loading />}>
-          <ProjectResults
-            items={results}
-            library={library}
-            edit={setOperation}
-            page={page}
-            filtering={!!query}
-            clearSearch={() => setSearch('')}
-          />
-        </Suspense>
+        <ErrorBoundary
+          fallback={reset => (
+            <Result
+              status="error"
+              title="列表组件加载失败"
+              subTitle="请检查网络连接后重试。"
+              extra={<Button onClick={reset}>重试</Button>}
+            />
+          )}
+        >
+          <Suspense fallback={<Loading />}>
+            <ProjectResults
+              items={results}
+              library={library}
+              edit={setOperation}
+              page={page}
+              filtering={Boolean(query)}
+              clearSearch={() => setSearch('')}
+            />
+          </Suspense>
+        </ErrorBoundary>
       </Flex>
     )
   }
 
   return (
     <>
-      <Card role="region" aria-label={titles[collection]}>
+      <Card role="region" aria-label={COLLECTION_TITLES[collection]}>
         {body}
       </Card>
       {operation && (
@@ -179,7 +193,7 @@ export function ProjectList({ collection, library }: Props) {
             setOperation(undefined)
             if (operation.kind === 'delete') library.forget([project.id])
             if (operation.kind === 'create') {
-              navigate('/projects/' + project.id, { state: { from: page.from } })
+              navigate(routes.project(project.id), { state: { from: page.from } })
             }
             if (operation.kind === 'rename') setSearch('')
           }}
